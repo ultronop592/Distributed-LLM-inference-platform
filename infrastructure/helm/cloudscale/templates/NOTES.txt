@@ -1,0 +1,10 @@
+CloudScale installed as {{ .Release.Name }} in namespace {{ .Release.Namespace }}.
+
+Dashboard:
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ .Release.Name }}-frontend 3000:3000
+
+Gateway:
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ .Release.Name }}-gateway 8080:8080
+
+End-to-end check (needs a connected GPU worker):
+  helm test {{ .Release.Name }} -n {{ .Release.Namespace }}

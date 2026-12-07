@@ -1,0 +1,73 @@
+secrets:
+  existingSecret: cloudscale-secrets
+
+gateway:
+  image:
+    repository: cloudscale/gateway
+    tag: "0.1.0"
+    pullPolicy: IfNotPresent
+  rateLimitPerMin: 20
+  resources:
+    requests:
+      cpu: 100m
+      memory: 192Mi
+    limits:
+      memory: 512Mi
+
+agent:
+  image:
+    repository: cloudscale/agent
+    tag: "0.1.0"
+    pullPolicy: IfNotPresent
+  workerName: k3s-gpu
+  maxConcurrency: 8
+  vllmUrl: ""
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+
+vllm:
+  enabled: true
+  image:
+    repository: vllm/vllm-openai
+    tag: v0.34.0
+    pullPolicy: IfNotPresent
+  args:
+    - --model
+    - Qwen/Qwen2.5-0.5B-Instruct
+    - --max-model-len
+    - "2048"
+    - --gpu-memory-utilization
+    - "0.80"
+    - --port
+    - "8000"
+  gpu:
+    enabled: true
+    runtimeClassName: nvidia
+    count: 1
+  cache:
+    size: 10Gi
+    storageClass: ""
+  shmSize: 1Gi
+  resources:
+    requests:
+      cpu: "1"
+      memory: 3Gi
+
+frontend:
+  image:
+    repository: cloudscale/frontend
+    tag: "0.1.0"
+    pullPolicy: IfNotPresent
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+
+migrations:
+  enabled: true
