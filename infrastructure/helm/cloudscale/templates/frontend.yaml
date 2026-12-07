@@ -1,0 +1,70 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-frontend
+  labels:
+    {{- include "cloudscale.labels" . | nindent 4 }}
+    app.kubernetes.io/name: frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "cloudscale.selector" (dict "name" "frontend" "root" .) | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "cloudscale.labels" . | nindent 8 }}
+        {{- include "cloudscale.selector" (dict "name" "frontend" "root" .) | nindent 8 }}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: frontend
+          image: "{{ .Values.frontend.image.repository }}:{{ .Values.frontend.image.tag }}"
+          imagePullPolicy: {{ .Values.frontend.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            - name: GATEWAY_URL
+              value: "http://{{ .Release.Name }}-gateway:8080"
+            {{- include "cloudscale.secretEnv" (dict "root" . "key" "ADMIN_TOKEN") | nindent 12 }}
+            {{- include "cloudscale.secretEnv" (dict "root" . "key" "DASHBOARD_PASSWORD") | nindent 12 }}
+            {{- include "cloudscale.secretEnv" (dict "root" . "key" "SESSION_SECRET") | nindent 12 }}
+          readinessProbe:
+            httpGet:
+              path: /login
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /login
+              port: http
+            periodSeconds: 15
+            failureThreshold: 3
+          resources:
+            {{- toYaml .Values.frontend.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-frontend
+  labels:
+    {{- include "cloudscale.labels" . | nindent 4 }}
+    app.kubernetes.io/name: frontend
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "cloudscale.selector" (dict "name" "frontend" "root" .) | nindent 4 }}
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http

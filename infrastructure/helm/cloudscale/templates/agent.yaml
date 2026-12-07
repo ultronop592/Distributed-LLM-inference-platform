@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-agent
+  labels:
+    {{- include "cloudscale.labels" . | nindent 4 }}
+    app.kubernetes.io/name: agent
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "cloudscale.selector" (dict "name" "agent" "root" .) | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "cloudscale.labels" . | nindent 8 }}
+        {{- include "cloudscale.selector" (dict "name" "agent" "root" .) | nindent 8 }}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: agent
+          image: "{{ .Values.agent.image.repository }}:{{ .Values.agent.image.tag }}"
+          imagePullPolicy: {{ .Values.agent.image.pullPolicy }}
+          env:
+            - name: GATEWAY_URL
+              value: "ws://{{ .Release.Name }}-gateway:8080/workers/connect"
+            - name: VLLM_URL
+              value: {{ default (printf "http://%s-vllm:8000" .Release.Name) .Values.agent.vllmUrl | quote }}
+            - name: WORKER_NAME
+              value: {{ .Values.agent.workerName | quote }}
+            - name: MAX_CONCURRENCY
+              value: {{ .Values.agent.maxConcurrency | quote }}
+            {{- include "cloudscale.secretEnv" (dict "root" . "key" "WORKER_TOKEN") | nindent 12 }}
+          resources:
+            {{- toYaml .Values.agent.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
