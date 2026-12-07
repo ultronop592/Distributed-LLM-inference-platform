@@ -1,0 +1,110 @@
+{{- if .Values.vllm.enabled }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ .Release.Name }}-vllm-cache
+  labels:
+    {{- include "cloudscale.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  accessModes:
+    - ReadWriteOnce
+  {{- with .Values.vllm.cache.storageClass }}
+  storageClassName: {{ . }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.vllm.cache.size }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-vllm
+  labels:
+    {{- include "cloudscale.labels" . | nindent 4 }}
+    app.kubernetes.io/name: vllm
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "cloudscale.selector" (dict "name" "vllm" "root" .) | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "cloudscale.labels" . | nindent 8 }}
+        {{- include "cloudscale.selector" (dict "name" "vllm" "root" .) | nindent 8 }}
+    spec:
+      {{- if .Values.vllm.gpu.enabled }}
+      runtimeClassName: {{ .Values.vllm.gpu.runtimeClassName }}
+      {{- end }}
+      containers:
+        - name: vllm
+          image: "{{ .Values.vllm.image.repository }}:{{ .Values.vllm.image.tag }}"
+          imagePullPolicy: {{ .Values.vllm.image.pullPolicy }}
+          args:
+            {{- toYaml .Values.vllm.args | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: 8000
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            failureThreshold: 90
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: {{ .Values.vllm.resources.requests.cpu | quote }}
+              memory: {{ .Values.vllm.resources.requests.memory | quote }}
+            {{- if .Values.vllm.gpu.enabled }}
+            limits:
+              nvidia.com/gpu: {{ .Values.vllm.gpu.count }}
+            {{- end }}
+          securityContext:
+            allowPrivilegeEscalation: false
+          volumeMounts:
+            - name: cache
+              mountPath: /root/.cache
+            - name: shm
+              mountPath: /dev/shm
+      volumes:
+        - name: cache
+          persistentVolumeClaim:
+            claimName: {{ .Release.Name }}-vllm-cache
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: {{ .Values.vllm.shmSize }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-vllm
+  labels:
+    {{- include "cloudscale.labels" . | nindent 4 }}
+    app.kubernetes.io/name: vllm
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "cloudscale.selector" (dict "name" "vllm" "root" .) | nindent 4 }}
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+{{- end }}
