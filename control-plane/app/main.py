@@ -9,12 +9,23 @@ from contextlib import aclosing, asynccontextmanager
 
 import anyio
 import httpx
-from fastapi import Depends, FastAPI, Request, WebSocket, WebSocketDisconnect
+from fastapi import Depends, FastAPI, Header, Request, Response, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse, StreamingResponse
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel, Field
 
 from . import db
 from .auth import ApiError, extract_bearer, generate_key, hash_key, require_admin, require_api_key
+from .metrics import (
+    QUEUE_DEPTH,
+    QUEUE_WAIT,
+    REGISTRY,
+    REJECTIONS,
+    REQUESTS,
+    TOKENS,
+    Timer,
+    WorkerCollector,
+)
 from .ratelimit import SlidingWindowLimiter
 from .workers import Worker, WorkerRegistry
 
@@ -22,6 +33,9 @@ VLLM_BASE_URL = os.getenv("VLLM_BASE_URL", "http://localhost:8000")
 MAX_BODY_BYTES = int(os.getenv("MAX_BODY_BYTES", "65536"))
 RATE_LIMIT_PER_MIN = int(os.getenv("RATE_LIMIT_PER_MIN", "20"))
 DIRECT_FALLBACK = os.getenv("DIRECT_FALLBACK", "true").lower() == "true"
+QUEUE_TIMEOUT = float(os.getenv("QUEUE_TIMEOUT", "2"))
+MAX_QUEUE = int(os.getenv("MAX_QUEUE", "32"))
+RETRY_AFTER_SECONDS = 1
 HEARTBEAT_INTERVAL = 5
 HEARTBEAT_TIMEOUT = 15
 WORKER_START_TIMEOUT = float(os.getenv("WORKER_START_TIMEOUT", "60"))
@@ -33,10 +47,14 @@ client = httpx.AsyncClient(
 )
 limiter = SlidingWindowLimiter(RATE_LIMIT_PER_MIN, 60)
 registry = WorkerRegistry()
+REGISTRY.register(WorkerCollector(lambda: registry))
+queue_state = {"waiting": 0}
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logging.getLogger("httpx").setLevel(logging.WARNING)
 logger = logging.getLogger("gateway")
+
+QUIET_PATHS = {"/metrics", "/livez"}
 
 
 @asynccontextmanager
@@ -56,20 +74,24 @@ async def access_log(request: Request, call_next):
     response = await call_next(request)
     elapsed_ms = int((time.perf_counter() - started) * 1000)
     response.headers["X-Request-ID"] = request_id
-    logger.info(
-        "request_id=%s method=%s path=%s status=%s key_id=%s ms=%s",
-        request_id,
-        request.method,
-        request.url.path,
-        response.status_code,
-        getattr(request.state, "key_id", None),
-        elapsed_ms,
-    )
+    if request.url.path == "/v1/chat/completions":
+        REQUESTS.labels(status=str(response.status_code)).inc()
+    if request.url.path not in QUIET_PATHS:
+        logger.info(
+            "request_id=%s method=%s path=%s status=%s key_id=%s ms=%s",
+            request_id,
+            request.method,
+            request.url.path,
+            response.status_code,
+            getattr(request.state, "key_id", None),
+            elapsed_ms,
+        )
     return response
 
 
 @app.exception_handler(ApiError)
 async def api_error_handler(request: Request, exc: ApiError):
+    REJECTIONS.labels(reason=exc.error_type).inc()
     return JSONResponse(
         {"error": {"message": exc.message, "type": exc.error_type}},
         status_code=exc.status_code,
@@ -84,6 +106,14 @@ def no_worker() -> JSONResponse:
     return JSONResponse(
         {"error": {"message": "No healthy worker online", "type": "service_unavailable"}},
         status_code=503,
+    )
+
+
+def overloaded() -> JSONResponse:
+    return JSONResponse(
+        {"error": {"message": "All workers are busy, retry shortly", "type": "overloaded_error"}},
+        status_code=503,
+        headers={"Retry-After": str(RETRY_AFTER_SECONDS)},
     )
 
 
@@ -140,8 +170,10 @@ def parse_usage(line: bytes):
 async def store_usage(key_id: int, found):
     if not found:
         return
-    prompt_tokens = int(found.get("prompt_tokens", 0))
-    completion_tokens = int(found.get("completion_tokens", 0))
+    prompt_tokens = max(0, int(found.get("prompt_tokens", 0)))
+    completion_tokens = max(0, int(found.get("completion_tokens", 0)))
+    TOKENS.labels(kind="prompt").inc(prompt_tokens)
+    TOKENS.labels(kind="completion").inc(completion_tokens)
     with anyio.CancelScope(shield=True):
         try:
             await anyio.to_thread.run_sync(
@@ -151,12 +183,13 @@ async def store_usage(key_id: int, found):
             logger.exception("usage_write_failed key_id=%s", key_id)
 
 
-async def metered(source, key_id: int):
+async def metered(source, key_id: int, timer: Timer):
     buffer = b""
     found_usage = None
     try:
         async with aclosing(source) as chunks:
             async for chunk in chunks:
+                timer.first_chunk()
                 yield chunk
                 buffer += chunk
                 *lines, buffer = buffer.split(b"\n")
@@ -165,6 +198,7 @@ async def metered(source, key_id: int):
                     if found:
                         found_usage = found
     finally:
+        timer.finish()
         await store_usage(key_id, found_usage)
 
 
@@ -215,7 +249,7 @@ async def collect(worker: Worker, request_id: str, queue: asyncio.Queue):
         worker.finish(request_id)
 
 
-async def via_worker(worker: Worker, body: dict, key_id: int):
+async def via_worker(worker: Worker, body: dict, key_id: int, timer: Timer):
     stream = bool(body.get("stream"))
     try:
         request_id, queue = await worker.start_request("/v1/chat/completions", body)
@@ -238,13 +272,14 @@ async def via_worker(worker: Worker, body: dict, key_id: int):
 
     if stream and status == 200:
         return StreamingResponse(
-            metered(worker_stream(worker, request_id, queue), key_id),
+            metered(worker_stream(worker, request_id, queue), key_id, timer),
             media_type="text/event-stream",
         )
 
     text, error = await collect(worker, request_id, queue)
     if error is not None:
         return gateway_timeout() if error == "timeout" else bad_gateway(error)
+    timer.finish()
     try:
         payload = json.loads(text)
     except ValueError:
@@ -254,12 +289,13 @@ async def via_worker(worker: Worker, body: dict, key_id: int):
     return JSONResponse(payload, status_code=status)
 
 
-async def via_direct(body: dict, key_id: int):
+async def via_direct(body: dict, key_id: int, timer: Timer):
     if not body.get("stream"):
         try:
             upstream = await client.post("/v1/chat/completions", json=body)
         except httpx.HTTPError as exc:
             return worker_failure(exc)
+        timer.finish()
         payload = upstream.json()
         if upstream.status_code == 200 and isinstance(payload, dict):
             await store_usage(key_id, payload.get("usage"))
@@ -280,9 +316,33 @@ async def via_direct(body: dict, key_id: int):
         )
 
     return StreamingResponse(
-        metered(upstream_chunks(upstream), key_id),
+        metered(upstream_chunks(upstream), key_id, timer),
         media_type="text/event-stream",
     )
+
+
+async def acquire_worker(model):
+    worker = registry.pick(model)
+    if worker is not None or not registry.serves(model):
+        return worker, False
+    if queue_state["waiting"] >= MAX_QUEUE:
+        return None, True
+    queue_state["waiting"] += 1
+    QUEUE_DEPTH.inc()
+    started = time.monotonic()
+    try:
+        while time.monotonic() - started < QUEUE_TIMEOUT:
+            await asyncio.sleep(0.05)
+            worker = registry.pick(model)
+            if worker is not None:
+                return worker, False
+            if not registry.serves(model):
+                return None, False
+        return None, True
+    finally:
+        queue_state["waiting"] -= 1
+        QUEUE_DEPTH.dec()
+        QUEUE_WAIT.observe(time.monotonic() - started)
 
 
 def parse_hello(hello, websocket: WebSocket):
@@ -296,6 +356,15 @@ def parse_hello(hello, websocket: WebSocket):
     concurrency = max(1, min(64, concurrency))
     name = str(hello.get("worker_name", "worker"))[:64]
     return Worker(name, models, concurrency, websocket)
+
+
+def require_metrics(authorization: str | None = Header(default=None)):
+    expected = os.getenv("METRICS_TOKEN")
+    if not expected:
+        raise ApiError(503, "Metrics are not configured", "service_unavailable")
+    token = extract_bearer(authorization)
+    if token is None or not hmac.compare_digest(token.encode(), expected.encode()):
+        raise ApiError(401, "Invalid metrics token", "authentication_error")
 
 
 @app.get("/livez")
@@ -315,6 +384,11 @@ async def healthz():
         return JSONResponse({"status": "no_worker"}, status_code=503)
     status = "ok" if response.status_code == 200 else "degraded"
     return {"status": status}
+
+
+@app.get("/metrics", dependencies=[Depends(require_metrics)])
+async def metrics():
+    return Response(generate_latest(REGISTRY), media_type=CONTENT_TYPE_LATEST)
 
 
 @app.websocket("/workers/connect")
@@ -388,9 +462,11 @@ async def list_workers():
 @app.post("/v1/chat/completions")
 async def chat_completions(request: Request, api_key: dict = Depends(require_api_key)):
     request.state.key_id = api_key["id"]
+    timer = Timer()
 
     allowed, retry_after = limiter.check(api_key["id"])
     if not allowed:
+        REJECTIONS.labels(reason="rate_limited").inc()
         return JSONResponse(
             {"error": {"message": "Rate limit exceeded", "type": "rate_limit_error"}},
             status_code=429,
@@ -406,9 +482,13 @@ async def chat_completions(request: Request, api_key: dict = Depends(require_api
         stream_options["include_usage"] = True
         body["stream_options"] = stream_options
 
-    worker = registry.pick(body.get("model"))
+    worker, is_overloaded = await acquire_worker(body.get("model"))
     if worker is not None:
-        return await via_worker(worker, body, api_key["id"])
+        return await via_worker(worker, body, api_key["id"], timer)
+    if is_overloaded:
+        REJECTIONS.labels(reason="overloaded").inc()
+        return overloaded()
     if not DIRECT_FALLBACK:
+        REJECTIONS.labels(reason="no_worker").inc()
         return no_worker()
-    return await via_direct(body, api_key["id"])
+    return await via_direct(body, api_key["id"], timer)
