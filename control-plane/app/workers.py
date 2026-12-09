@@ -98,6 +98,11 @@ class WorkerRegistry:
     def remove(self, worker_id):
         self.workers.pop(worker_id, None)
 
+    def serves(self, model):
+        if not isinstance(model, str):
+            return False
+        return any(model in worker.models for worker in self.workers.values())
+
     def pick(self, model):
         if not isinstance(model, str):
             return None
@@ -110,7 +115,11 @@ class WorkerRegistry:
             return None
         return min(
             candidates,
-            key=lambda worker: (len(worker.inflight) + worker.waiting, worker.kv_cache_usage),
+            key=lambda worker: (
+                len(worker.inflight) / worker.max_concurrency,
+                worker.kv_cache_usage,
+                worker.connected_at,
+            ),
         )
 
     def snapshot(self):
