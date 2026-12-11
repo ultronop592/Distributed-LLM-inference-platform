@@ -259,17 +259,21 @@ Authorization: Bearer <API_KEY>
 }
 ```
 
-### Other endpoints (planned)
+### Other endpoints
 
-| Method | Path | Description |
-|---|---|---|
-| `GET` | `/healthz` | Gateway health |
-| `GET` | `/v1/models` | Registered and available models |
-| `POST` | `/api/auth/login` | Dashboard sign-in |
-| `POST` | `/api/keys` | Create an API key (shown once) |
-| `DELETE` | `/api/keys/{id}` | Revoke an API key |
-| `GET` | `/api/workers` | Registered workers and their status |
-| `GET` | `/api/deployments` | Deployment status and events |
+| Method | Path | Status | Description |
+|---|---|---|---|
+| `GET` | `/livez` | Implemented | Gateway process liveness |
+| `GET` | `/healthz` | Implemented | Worker readiness and inference health |
+| `GET` | `/metrics` | Implemented | Prometheus metrics (bearer token protected) |
+| `POST` | `/api/keys` | Implemented | Create an API key (shown once) |
+| `GET` | `/api/keys` | Implemented | List API keys |
+| `DELETE` | `/api/keys/{id}` | Implemented | Revoke an API key |
+| `GET` | `/api/usage` | Implemented | Token and request usage summary |
+| `GET` | `/api/workers` | Implemented | Registered workers and live telemetry |
+| `WS` | `/workers/connect` | Implemented | Outbound worker registration and streaming |
+| `GET` | `/v1/models` | Planned | Registered and available models |
+| `GET` | `/api/deployments` | Planned | Deployment status and events |
 
 ### Error behavior
 
@@ -347,11 +351,12 @@ This table is updated only when something has been run and verified.
 | Streaming through gateway | Verified (Locust, up to 100 users, 0 failures) |
 | Load behavior | Measured, see docs/benchmarks.md (GPU-bound at about 35 req/s) |
 | Client disconnect stops generation | Verified (disconnect_test.py PASS) |
-| Control plane (PostgreSQL, users, registry) | Not started |
-| Worker agent over WebSocket | Not started |
-| k3s with GPU scheduling | Not started |
-| Prometheus and Grafana | Not started |
-| Load-aware picker | Not started |
+| Control plane (PostgreSQL, keys, usage) | Verified (Neon PostgreSQL + Alembic migrations) |
+| Worker agent over WebSocket | Verified (automated tests) |
+| Next.js dashboard | Verified (standalone production build) |
+| k3s with GPU scheduling | Manifests & Helm chart added (not yet run on cluster) |
+| Prometheus and Grafana | Gateway /metrics verified (tests); Compose stack not yet run |
+| Load-aware picker | Verified (automated tests; capacity & KV-cache ranking + queue) |
 | llm-d routing (simulator) | Not started |
 | llm-d routing (real vLLM) | Not started |
 | Autoscaling and chaos tests | Not started |
@@ -360,9 +365,9 @@ This table is updated only when something has been run and verified.
 
 See [`PLAN.md`](PLAN.md) for the full week-by-week plan.
 
-- [ ] Phase 1: vLLM serving and repo setup
-- [ ] Phase 2: Gateway and control plane
-- [ ] Phase 3: Worker agent and registration
+- [x] Phase 1: vLLM serving and repo setup
+- [x] Phase 2: Gateway and control plane
+- [x] Phase 3: Worker agent and registration
 - [ ] Phase 4: Containers and k3s
 - [ ] Phase 5: Observability and load-aware routing
 - [ ] Phase 6: llm-d integration
