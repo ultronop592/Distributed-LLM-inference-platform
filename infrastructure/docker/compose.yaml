@@ -1,15 +1,48 @@
 name: cloudscale
 
 services:
+  vllm:
+    image: vllm/vllm-openai:v0.34.0
+    command:
+      - --model
+      - Qwen/Qwen2.5-0.5B-Instruct
+      - --max-model-len
+      - "2048"
+      - --gpu-memory-utilization
+      - "0.80"
+      - --port
+      - "8000"
+    ipc: host
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    volumes:
+      - ${HOME}/.cache/huggingface:/root/.cache/huggingface
+      - vllm-cache:/root/.cache/vllm
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 40
+      start_period: 120s
+    restart: unless-stopped
+
   gateway:
     build:
       context: ../../control-plane
     environment:
       ADMIN_TOKEN: ${ADMIN_TOKEN}
       WORKER_TOKEN: ${WORKER_TOKEN}
+      METRICS_TOKEN: ${METRICS_TOKEN}
       DATABASE_URL: ${DATABASE_URL}
       DIRECT_FALLBACK: "false"
       RATE_LIMIT_PER_MIN: ${RATE_LIMIT_PER_MIN:-20}
+      QUEUE_TIMEOUT: ${QUEUE_TIMEOUT:-2}
+      MAX_QUEUE: ${MAX_QUEUE:-32}
     ports:
       - "127.0.0.1:8080:8080"
     healthcheck:
@@ -26,13 +59,13 @@ services:
     environment:
       WORKER_TOKEN: ${WORKER_TOKEN}
       GATEWAY_URL: ws://gateway:8080/workers/connect
-      VLLM_URL: ${VLLM_URL:-http://host.docker.internal:8000}
+      VLLM_URL: http://vllm:8000
       WORKER_NAME: ${WORKER_NAME:-local-gpu-container}
       MAX_CONCURRENCY: ${MAX_CONCURRENCY:-8}
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
     depends_on:
       gateway:
+        condition: service_healthy
+      vllm:
         condition: service_healthy
     restart: unless-stopped
 
@@ -50,3 +83,41 @@ services:
       gateway:
         condition: service_healthy
     restart: unless-stopped
+
+  prometheus:
+    image: ${PROMETHEUS_IMAGE}
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+    volumes:
+      - ../../observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./secrets/metrics_token:/etc/prometheus/secrets/metrics_token:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    depends_on:
+      gateway:
+        condition: service_healthy
+    restart: unless-stopped
+
+  grafana:
+    image: ${GRAFANA_IMAGE}
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    volumes:
+      - ../../observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../../observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:3001:3000"
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+volumes:
+  vllm-cache:
+  prometheus-data:
+  grafana-data:
