@@ -8,3 +8,5 @@ __pycache__/
 load-testing/results/*_history.csv
 load-testing/results/*_exceptions.csv
 load-testing/results/*_failures.csv
+
+infrastructure/docker/secrets/
