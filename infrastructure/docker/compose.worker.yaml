@@ -1,0 +1,92 @@
+name: cloudscale-worker
+
+services:
+  vllm-small:
+    profiles: ["small"]
+    image: vllm/vllm-openai:v0.34.0
+    command:
+      - --model
+      - Qwen/Qwen2.5-0.5B-Instruct
+      - --max-model-len
+      - "2048"
+      - --gpu-memory-utilization
+      - "0.35"
+      - --port
+      - "8000"
+    ipc: host
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    volumes:
+      - ${HOME}/.cache/huggingface:/root/.cache/huggingface
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 40
+      start_period: 120s
+    restart: unless-stopped
+
+  agent-small:
+    profiles: ["small"]
+    build:
+      context: ../../worker-agent
+    environment:
+      GATEWAY_URL: ${GATEWAY_URL}
+      WORKER_TOKEN: ${WORKER_TOKEN}
+      VLLM_URL: http://vllm-small:8000
+      WORKER_NAME: ${WORKER_NAME_PREFIX:-aws}-small
+      MAX_CONCURRENCY: ${MAX_CONCURRENCY_SMALL:-16}
+    depends_on:
+      vllm-small:
+        condition: service_healthy
+    restart: unless-stopped
+
+  vllm-large:
+    profiles: ["large"]
+    image: vllm/vllm-openai:v0.34.0
+    command:
+      - --model
+      - Qwen/Qwen2.5-1.5B-Instruct-AWQ
+      - --max-model-len
+      - "4096"
+      - --gpu-memory-utilization
+      - "0.45"
+      - --port
+      - "8000"
+    ipc: host
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    volumes:
+      - ${HOME}/.cache/huggingface:/root/.cache/huggingface
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 40
+      start_period: 120s
+    restart: unless-stopped
+
+  agent-large:
+    profiles: ["large"]
+    build:
+      context: ../../worker-agent
+    environment:
+      GATEWAY_URL: ${GATEWAY_URL}
+      WORKER_TOKEN: ${WORKER_TOKEN}
+      VLLM_URL: http://vllm-large:8000
+      WORKER_NAME: ${WORKER_NAME_PREFIX:-aws}-large
+      MAX_CONCURRENCY: ${MAX_CONCURRENCY_LARGE:-8}
+    depends_on:
+      vllm-large:
+        condition: service_healthy
+    restart: unless-stopped
