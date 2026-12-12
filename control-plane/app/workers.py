@@ -1,8 +1,10 @@
 import asyncio
+import random
 import time
 import uuid
 
 RESPONSE_TYPES = {"response_start", "response_chunk", "response_end", "response_error"}
+VALID_STRATEGIES = {"least_loaded", "round_robin", "random"}
 
 
 def as_number(value, default=0.0):
@@ -89,8 +91,12 @@ class Worker:
 
 
 class WorkerRegistry:
-    def __init__(self):
+    def __init__(self, strategy="least_loaded"):
+        if strategy not in VALID_STRATEGIES:
+            raise ValueError(f"Unknown routing strategy: {strategy}")
+        self.strategy = strategy
         self.workers = {}
+        self._rr_counters = {}
 
     def add(self, worker):
         self.workers[worker.id] = worker
@@ -113,6 +119,14 @@ class WorkerRegistry:
         ]
         if not candidates:
             return None
+        if self.strategy == "round_robin":
+            ordered = sorted(candidates, key=lambda worker: (worker.connected_at, worker.id))
+            counter = self._rr_counters.get(model, 0)
+            chosen = ordered[counter % len(ordered)]
+            self._rr_counters[model] = counter + 1
+            return chosen
+        if self.strategy == "random":
+            return random.choice(candidates)
         return min(
             candidates,
             key=lambda worker: (
