@@ -4,7 +4,15 @@ import time
 from locust import HttpUser, between, events, task
 
 API_KEY = os.environ["API_KEY"]
-MODEL = "Qwen/Qwen2.5-0.5B-Instruct"
+MODEL = os.getenv("MODEL", "Qwen/Qwen2.5-0.5B-Instruct")
+MAX_TOKENS = int(os.getenv("MAX_TOKENS", "64"))
+PROMPT_KIND = os.getenv("PROMPT_KIND", "short")
+SHORT_PROMPT = "Explain gravity in three sentences."
+LONG_PROMPT = (
+    "Summarize the following text in three sentences: "
+    + "The quick brown fox jumps over the lazy dog. " * 35
+)
+PROMPT = LONG_PROMPT if PROMPT_KIND == "long" else SHORT_PROMPT
 HEADERS = {"Authorization": f"Bearer {API_KEY}"}
 
 
@@ -15,9 +23,9 @@ class ChatUser(HttpUser):
     def stream_chat(self):
         payload = {
             "model": MODEL,
-            "messages": [{"role": "user", "content": "Explain gravity in three sentences."}],
+            "messages": [{"role": "user", "content": PROMPT}],
             "stream": True,
-            "max_tokens": 64,
+            "max_tokens": MAX_TOKENS,
         }
         started = time.perf_counter()
         first_chunk = None
