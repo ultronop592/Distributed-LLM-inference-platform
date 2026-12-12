@@ -39,3 +39,30 @@ TTFC is time to first streamed chunk. The first request of each run includes war
 - Locust shares the machine with vLLM and the gateway, so CPU contention may account for a small part of the measured latency.
 - Under saturation, requests queue and latency rises, with no failures observed up to 100 users.
 - Client disconnect: <fill in PASS or FAIL from disconnect_test.py>.
+
+
+## Routing strategy comparison
+| Strategy | Req/s | TTFC p50 / p95 | Total p50 / p95 | Failures |
+|---|---|---|---|---|
+| least_loaded | not measured | not measured | not measured | not measured |
+| round_robin | not measured | not measured | not measured | not measured |
+| random | not measured | not measured | not measured | not measured |
+
+## Auto routing
+| Prompt kind | Target model | Req/s | TTFC p50 / p95 | Total p50 / p95 | Failures |
+|---|---|---|---|---|---|
+| short | not measured | not measured | not measured | not measured | not measured |
+| long | not measured | not measured | not measured | not measured | not measured |
+
+## Chaos recovery
+| Scenario | Failures during window | Recovery time | Notes |
+|---|---|---|---|
+| kill-agent | not measured | not measured | not measured |
+| kill-vllm | not measured | not measured | not measured |
+| restart-gateway | not measured | not measured | not measured |
+
+## Container versus native
+| Deployment mode | Req/s | TTFC p50 / p95 | Total p50 / p95 | Failures |
+|---|---|---|---|---|
+| Native vLLM + gateway | not measured | not measured | not measured | not measured |
+| Docker Compose stack | not measured | not measured | not measured | not measured |
