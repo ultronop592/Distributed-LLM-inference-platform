@@ -35,8 +35,23 @@ spec:
               value: "false"
             - name: RATE_LIMIT_PER_MIN
               value: {{ .Values.gateway.rateLimitPerMin | quote }}
+            - name: QUEUE_TIMEOUT
+              value: {{ .Values.gateway.queueTimeout | quote }}
+            - name: MAX_QUEUE
+              value: {{ .Values.gateway.maxQueue | quote }}
+            - name: ROUTING_STRATEGY
+              value: {{ .Values.gateway.routingStrategy | quote }}
+            - name: KEY_CACHE_TTL
+              value: {{ .Values.gateway.keyCacheTtl | quote }}
+            - name: AUTO_SMALL_MODEL
+              value: {{ .Values.gateway.auto.smallModel | quote }}
+            - name: AUTO_LARGE_MODEL
+              value: {{ .Values.gateway.auto.largeModel | quote }}
+            - name: AUTO_THRESHOLD_CHARS
+              value: {{ .Values.gateway.auto.thresholdChars | quote }}
             {{- include "cloudscale.secretEnv" (dict "root" . "key" "ADMIN_TOKEN") | nindent 12 }}
             {{- include "cloudscale.secretEnv" (dict "root" . "key" "WORKER_TOKEN") | nindent 12 }}
+            {{- include "cloudscale.secretEnv" (dict "root" . "key" "METRICS_TOKEN") | nindent 12 }}
             {{- include "cloudscale.secretEnv" (dict "root" . "key" "DATABASE_URL") | nindent 12 }}
           readinessProbe:
             httpGet:

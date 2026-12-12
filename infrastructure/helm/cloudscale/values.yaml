@@ -7,6 +7,14 @@ gateway:
     tag: "0.1.0"
     pullPolicy: IfNotPresent
   rateLimitPerMin: 20
+  queueTimeout: "2"
+  maxQueue: "32"
+  routingStrategy: least_loaded
+  keyCacheTtl: "30"
+  auto:
+    smallModel: ""
+    largeModel: ""
+    thresholdChars: "400"
   resources:
     requests:
       cpu: 100m
