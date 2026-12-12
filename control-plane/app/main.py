@@ -14,9 +14,10 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel, Field
 
-from . import db
+from . import db, keycache
 from .auth import ApiError, extract_bearer, generate_key, hash_key, require_admin, require_api_key
 from .metrics import (
+    AUTO_ROUTE,
     QUEUE_DEPTH,
     QUEUE_WAIT,
     REGISTRY,
@@ -33,6 +34,10 @@ VLLM_BASE_URL = os.getenv("VLLM_BASE_URL", "http://localhost:8000")
 MAX_BODY_BYTES = int(os.getenv("MAX_BODY_BYTES", "65536"))
 RATE_LIMIT_PER_MIN = int(os.getenv("RATE_LIMIT_PER_MIN", "20"))
 DIRECT_FALLBACK = os.getenv("DIRECT_FALLBACK", "true").lower() == "true"
+ROUTING_STRATEGY = os.getenv("ROUTING_STRATEGY", "least_loaded")
+AUTO_SMALL_MODEL = os.getenv("AUTO_SMALL_MODEL", "")
+AUTO_LARGE_MODEL = os.getenv("AUTO_LARGE_MODEL", "")
+AUTO_THRESHOLD_CHARS = int(os.getenv("AUTO_THRESHOLD_CHARS", "400"))
 QUEUE_TIMEOUT = float(os.getenv("QUEUE_TIMEOUT", "2"))
 MAX_QUEUE = int(os.getenv("MAX_QUEUE", "32"))
 RETRY_AFTER_SECONDS = 1
@@ -46,7 +51,7 @@ client = httpx.AsyncClient(
     timeout=httpx.Timeout(120.0, connect=5.0),
 )
 limiter = SlidingWindowLimiter(RATE_LIMIT_PER_MIN, 60)
-registry = WorkerRegistry()
+registry = WorkerRegistry(strategy=ROUTING_STRATEGY)
 REGISTRY.register(WorkerCollector(lambda: registry))
 queue_state = {"waiting": 0}
 
@@ -367,6 +372,45 @@ def require_metrics(authorization: str | None = Header(default=None)):
         raise ApiError(401, "Invalid metrics token", "authentication_error")
 
 
+def prompt_char_size(body: dict) -> int:
+    messages = body.get("messages")
+    if not isinstance(messages, list):
+        return 0
+    total = 0
+    for message in messages:
+        if not isinstance(message, dict):
+            continue
+        content = message.get("content")
+        if isinstance(content, str):
+            total += len(content)
+        elif isinstance(content, list):
+            for part in content:
+                if (
+                    isinstance(part, dict)
+                    and part.get("type") == "text"
+                    and isinstance(part.get("text"), str)
+                ):
+                    total += len(part["text"])
+    return total
+
+
+def resolve_auto_model(body: dict):
+    if body.get("model") != "auto":
+        return
+    if not AUTO_SMALL_MODEL and not AUTO_LARGE_MODEL:
+        raise ApiError(400, "Auto routing is not configured", "invalid_request")
+    size = prompt_char_size(body)
+    if size > AUTO_THRESHOLD_CHARS and AUTO_LARGE_MODEL:
+        body["model"] = AUTO_LARGE_MODEL
+        AUTO_ROUTE.labels(target="large").inc()
+    elif AUTO_SMALL_MODEL:
+        body["model"] = AUTO_SMALL_MODEL
+        AUTO_ROUTE.labels(target="small").inc()
+    else:
+        body["model"] = AUTO_LARGE_MODEL
+        AUTO_ROUTE.labels(target="large").inc()
+
+
 @app.get("/livez")
 async def livez():
     return {"status": "alive"}
@@ -446,6 +490,7 @@ def list_keys():
 def revoke_key(key_id: int):
     if not db.revoke_key(key_id):
         raise ApiError(404, "Key not found or already revoked", "not_found")
+    keycache.clear()
     return {"id": key_id, "revoked": True}
 
 
@@ -457,6 +502,20 @@ def usage():
 @app.get("/api/workers", dependencies=[Depends(require_admin)])
 async def list_workers():
     return {"workers": registry.snapshot()}
+
+
+@app.get("/v1/models", dependencies=[Depends(require_api_key)])
+async def list_models():
+    models = {m for worker in registry.workers.values() for m in worker.models}
+    if AUTO_SMALL_MODEL or AUTO_LARGE_MODEL:
+        models.add("auto")
+    return {
+        "object": "list",
+        "data": [
+            {"id": model, "object": "model", "owned_by": "cloudscale"}
+            for model in sorted(models)
+        ],
+    }
 
 
 @app.post("/v1/chat/completions")
@@ -474,6 +533,7 @@ async def chat_completions(request: Request, api_key: dict = Depends(require_api
         )
 
     body = await read_body(request)
+    resolve_auto_model(body)
 
     if body.get("stream"):
         stream_options = body.get("stream_options")
