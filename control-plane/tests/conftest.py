@@ -4,7 +4,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from app import main
+from app import keycache, main
 from app.ratelimit import SlidingWindowLimiter
 from app.workers import WorkerRegistry
 
@@ -57,5 +57,6 @@ def client(tmp_path, monkeypatch, vllm_mode):
     monkeypatch.setattr(main, "limiter", SlidingWindowLimiter(3, 60))
     monkeypatch.setattr(main, "registry", WorkerRegistry())
     monkeypatch.setattr(main, "client", fake_vllm)
+    keycache.clear()
     with TestClient(main.app) as test_client:
         yield test_client

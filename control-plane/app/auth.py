@@ -5,7 +5,7 @@ import secrets
 
 from fastapi import Header
 
-from . import db
+from . import db, keycache
 
 
 class ApiError(Exception):
@@ -33,7 +33,12 @@ def require_api_key(authorization: str | None = Header(default=None)):
     token = extract_bearer(authorization)
     if token is None:
         raise ApiError(401, "Missing API key", "authentication_error")
-    row = db.get_active_by_hash(hash_key(token))
+    key_hash = hash_key(token)
+    row = keycache.get(key_hash)
+    if row is None:
+        row = db.get_active_by_hash(key_hash)
+        if row is not None:
+            keycache.put(key_hash, row)
     if row is None:
         raise ApiError(401, "Invalid or revoked API key", "authentication_error")
     return {"id": row["id"], "name": row["name"]}
