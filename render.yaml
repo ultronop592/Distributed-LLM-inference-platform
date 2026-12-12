@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: cloudscale-gateway
+    runtime: docker
+    plan: free
+    dockerfilePath: ./control-plane/Dockerfile
+    dockerContext: ./control-plane
+    healthCheckPath: /livez
+    envVars:
+      - key: ADMIN_TOKEN
+        sync: false
+      - key: WORKER_TOKEN
+        sync: false
+      - key: METRICS_TOKEN
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_FALLBACK
+        value: "false"
+      - key: RATE_LIMIT_PER_MIN
+        value: "20"
