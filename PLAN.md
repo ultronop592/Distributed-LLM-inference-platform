@@ -75,7 +75,7 @@ Verify current Render, database and Hugging Face free-tier limits before relying
 - [x] WebSocket registration protocol: worker token, heartbeat, status, capacity
 - [x] Request and streamed-token forwarding over the WebSocket
 - [ ] Agent reconnect with exponential backoff
-- [x] Minimal Next.js dashboard: sign in, models, workers, API keys
+- [ ] Minimal Next.js dashboard: sign in, models, workers, API keys
 - [x] Write ADR-002 (worker connection protocol)
 
 **Done when:** killing and restarting the agent makes the worker disappear and reappear in the dashboard, and requests stream through it.
@@ -213,3 +213,15 @@ At the end of each week:
 - [ ] README validation table updated
 - [ ] A short note on what broke and how it was fixed
 - [ ] Next week's tasks reviewed and adjusted
+
+## Remaining
+
+Items requiring an external GPU host / AWS session or cluster validation:
+- k3s GPU scheduling
+- Helm install
+- llm-d Level A and Level B
+- Multi-worker routing comparison (`ROUTING_STRATEGY`: `least_loaded`, `round_robin`, `random`)
+- Auto routing with two models (`AUTO_SMALL_MODEL` and `AUTO_LARGE_MODEL`)
+- Chaos recovery (`kill-agent`, `kill-vllm`, `restart-gateway`)
+- Render deployment
+- Container versus native benchmark

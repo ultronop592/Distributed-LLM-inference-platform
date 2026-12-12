@@ -128,45 +128,103 @@ What this means:
 
 ```
 cloudscale-ai/
-├── frontend/                 # Next.js dashboard
-├── control-plane/            # FastAPI control plane and gateway
+├── .github/workflows/ci.yml
+├── chaos/
+│   └── chaos_compose.sh
+├── control-plane/
 │   ├── app/
-│   │   ├── api/
-│   │   ├── core/
-│   │   ├── auth/
-│   │   ├── database/
-│   │   ├── models/
-│   │   ├── schemas/
-│   │   ├── services/
-│   │   └── main.py
+│   │   ├── auth.py
+│   │   ├── db.py
+│   │   ├── keycache.py
+│   │   ├── main.py
+│   │   ├── metrics.py
+│   │   ├── ratelimit.py
+│   │   └── workers.py
 │   ├── migrations/
-│   └── tests/
-├── worker-agent/             # Outbound-connecting GPU worker agent
-├── inference/
-│   ├── vllm/
-│   ├── llm-d/
-│   └── gateway/
-├── infrastructure/
-│   ├── docker/
-│   ├── kubernetes/
-│   └── helm/
-├── observability/
-│   ├── prometheus/
-│   ├── grafana/
-│   └── alerts/
-├── load-testing/
-│   ├── locust/
-│   └── benchmarks/
+│   ├── tests/
+│   ├── alembic.ini
+│   ├── Dockerfile
+│   └── requirements.lock.txt
 ├── docs/
+│   ├── decisions/
 │   ├── architecture.md
-│   ├── decisions/            # architecture decision records
-│   ├── versions.md
+│   ├── aws-session.md
 │   ├── benchmarks.md
-│   └── security.md
-├── render.yaml
+│   ├── chaos.md
+│   ├── deploy-render.md
+│   ├── llm-d.md
+│   ├── security.md
+│   ├── sources.md
+│   └── versions.md
+├── frontend/
+│   ├── app/
+│   ├── components/
+│   ├── lib/
+│   ├── Dockerfile
+│   └── package.json
+├── inference/
+│   └── vllm/
+├── infrastructure/
+│   ├── aws/
+│   ├── docker/
+│   ├── helm/cloudscale/
+│   ├── kubernetes/
+│   └── llm-d/
+├── load-testing/
+│   ├── disconnect_test.py
+│   ├── locustfile.py
+│   ├── run_matrix.sh
+│   ├── summarize.py
+│   └── requirements.lock.txt
+├── observability/
+│   ├── grafana/
+│   └── prometheus/
+├── worker-agent/
+│   ├── agent.py
+│   ├── Dockerfile
+│   └── requirements.lock.txt
 ├── PLAN.md
-└── README.md
+├── README.md
+└── render.yaml
 ```
+
+### Environment variables
+
+| Component | Variable | Default |
+|---|---|---|
+| `control-plane` | `ADMIN_TOKEN` | unset |
+| `control-plane` | `WORKER_TOKEN` | unset |
+| `control-plane` | `METRICS_TOKEN` | unset |
+| `control-plane` | `DATABASE_URL` | `sqlite:///gateway.db` |
+| `control-plane` | `VLLM_BASE_URL` | `http://localhost:8000` |
+| `control-plane` | `MAX_BODY_BYTES` | `65536` |
+| `control-plane` | `RATE_LIMIT_PER_MIN` | `20` |
+| `control-plane` | `DIRECT_FALLBACK` | `true` |
+| `control-plane` | `ROUTING_STRATEGY` | `least_loaded` |
+| `control-plane` | `AUTO_SMALL_MODEL` | `""` |
+| `control-plane` | `AUTO_LARGE_MODEL` | `""` |
+| `control-plane` | `AUTO_THRESHOLD_CHARS` | `400` |
+| `control-plane` | `QUEUE_TIMEOUT` | `2` |
+| `control-plane` | `MAX_QUEUE` | `32` |
+| `control-plane` | `WORKER_START_TIMEOUT` | `60` |
+| `control-plane` | `WORKER_CHUNK_TIMEOUT` | `60` |
+| `control-plane` | `KEY_CACHE_TTL` | `30` |
+| `worker-agent` | `GATEWAY_URL` | `ws://localhost:8080/workers/connect` |
+| `worker-agent` | `WORKER_TOKEN` | required |
+| `worker-agent` | `VLLM_URL` | `http://localhost:8000` |
+| `worker-agent` | `WORKER_NAME` | `local-gpu` |
+| `worker-agent` | `MAX_CONCURRENCY` | `8` |
+| `frontend` | `GATEWAY_URL` | `http://localhost:8080` |
+| `frontend` | `ADMIN_TOKEN` | unset |
+| `frontend` | `DASHBOARD_PASSWORD` | unset |
+| `frontend` | `SESSION_SECRET` | unset |
+| `frontend` | `NODE_ENV` | runtime |
+| `load-testing` | `API_KEY` | required |
+| `load-testing` | `MODEL` | `Qwen/Qwen2.5-0.5B-Instruct` |
+| `load-testing` | `MAX_TOKENS` | `64` |
+| `load-testing` | `PROMPT_KIND` | `short` |
+| `load-testing` | `THINK_MIN` | `0.5` |
+| `load-testing` | `THINK_MAX` | `1.5` |
 
 ## Getting started
 
@@ -340,27 +398,28 @@ See [`docs/security.md`](docs/security.md) for details.
 
 ## Validation status
 
-This table is updated only when something has been run and verified.
+This table uses only two labels: `Verified` and `Written, not validated`.
 
 | Capability | Status |
 |---|---|
-| Gateway auth, API keys (hashed, revocable) | Verified (automated tests) |
-| Rate limit, request size limit, error codes (401, 413, 429, 503, 504) | Verified (automated tests) |
-| Per-key token counting | Verified (tests; matches live usage) |
-| vLLM serving on RTX 2050 | Verified (vLLM 0.34.0, Qwen2.5-0.5B-Instruct) |
-| Streaming through gateway | Verified (Locust, up to 100 users, 0 failures) |
-| Load behavior | Measured, see docs/benchmarks.md (GPU-bound at about 35 req/s) |
-| Client disconnect stops generation | Verified (disconnect_test.py PASS) |
-| Control plane (PostgreSQL, keys, usage) | Verified (Neon PostgreSQL + Alembic migrations) |
-| Worker agent over WebSocket | Verified (automated tests) |
-| Next.js dashboard | Verified (standalone production build) |
-| k3s with GPU scheduling | Manifests & Helm chart added (not yet run on cluster) |
-| Prometheus and Grafana | Gateway /metrics verified (tests); Compose stack not yet run |
-| Load-aware picker | Verified (automated tests; capacity & KV-cache ranking + queue) |
-| llm-d routing (simulator) | Not started |
-| llm-d routing (real vLLM) | Not started |
-| Autoscaling and chaos tests | Not started |
-| Render deployment | Not started |
+| Gateway API-key auth | Verified |
+| Rate limit | Verified |
+| Request size limit | Verified |
+| Usage counting | Verified |
+| Load tests on the direct and gateway paths | Verified |
+| Disconnect test on the direct path | Verified |
+| Worker-agent routing through the gateway | Verified |
+| Neon PostgreSQL migration | Verified |
+| Docker GPU smoke test | Verified |
+| Next.js dashboard | Written, not validated |
+| Routing strategies, auto routing, `/v1/models`, and key cache | Written, not validated (unit tests pass; live multi-worker run not validated) |
+| Prometheus and Grafana Compose stack | Written, not validated |
+| k3s with GPU scheduling | Written, not validated |
+| Helm chart | Written, not validated |
+| llm-d routing (simulator and real vLLM) | Written, not validated |
+| AWS GPU worker Compose & bootstrap | Written, not validated |
+| Render deployment | Written, not validated |
+| Chaos recovery & container vs native benchmarks | Written, not validated |
 ## Roadmap
 
 See [`PLAN.md`](PLAN.md) for the full week-by-week plan.
