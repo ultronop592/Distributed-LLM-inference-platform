@@ -23,6 +23,12 @@ TOKENS = Counter(
     ["kind"],
     registry=REGISTRY,
 )
+AUTO_ROUTE = Counter(
+    "gateway_auto_route_total",
+    "Auto-routed requests by target tier",
+    ["target"],
+    registry=REGISTRY,
+)
 QUEUE_DEPTH = Gauge(
     "gateway_queue_depth",
     "Requests waiting for a free worker slot",
