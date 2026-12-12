@@ -10,7 +10,7 @@ Workers run on a machine that is not publicly reachable (home PC behind NAT) whi
 One WebSocket per worker, opened by the worker to `wss://<gateway>/workers/connect`. Messages are JSON text frames with a `type` field.
 
 ### Handshake
-Worker sends the registration token in the `Authorization: Bearer` header when connecting. The gateway rejects an invalid token with HTTP 401 before upgrading.
+Worker sends the registration token in the `Authorization: Bearer` header when connecting. The gateway closes the connection before upgrading when the token is missing or invalid, and the client sees a rejected handshake (HTTP 403).
 
 ### Messages: worker to gateway
 | type | Fields | Purpose |
