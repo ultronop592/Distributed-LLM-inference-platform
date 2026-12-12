@@ -1,0 +1,15 @@
+apiVersion: inference.networking.k8s.io/v1
+kind: InferencePool
+metadata:
+  name: REPLACE_ME_POOL_NAME
+  namespace: REPLACE_ME_NAMESPACE
+spec:
+  selector:
+    matchLabels:
+      app: REPLACE_ME_VLLM_APP_LABEL
+  targetPorts:
+    - number: 8000
+  endpointPickerRef:
+    name: REPLACE_ME_EPP_SERVICE
+    port:
+      number: 9002
