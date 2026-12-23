@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
@@ -100,9 +101,11 @@ export default function LoginPage() {
           </div>
 
           <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-[#fafafa] dark:bg-[#111113] p-4 max-w-2xl">
-            <img
+            <Image
               src="/images/hybrid-topology.svg"
               alt="CloudScale AI Control Plane and GPU Worker Topology"
+              width={640}
+              height={380}
               className="w-full h-auto rounded-lg border border-zinc-200 dark:border-zinc-800"
             />
           </div>
