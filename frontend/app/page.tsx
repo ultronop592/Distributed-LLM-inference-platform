@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 import LiveStreamPreview from "@/components/live-stream-preview";
@@ -199,9 +200,11 @@ export default async function HomePage() {
         <section id="architecture" className="grid grid-cols-1 lg:grid-cols-2 gap-8 scroll-mt-24">
           <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181b] overflow-hidden flex flex-col">
             <div className="border-b border-zinc-200 dark:border-zinc-800 bg-[#fafafa] dark:bg-[#141417] p-4">
-              <img
+              <Image
                 src="/images/hybrid-topology.svg"
                 alt="Hybrid-cloud outbound WebSocket topology diagram"
+                width={640}
+                height={380}
                 className="w-full h-auto rounded-lg border border-zinc-200 dark:border-zinc-800"
               />
             </div>
@@ -220,9 +223,11 @@ export default async function HomePage() {
 
           <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181b] overflow-hidden flex flex-col">
             <div className="border-b border-zinc-200 dark:border-zinc-800 bg-[#fafafa] dark:bg-[#141417] p-4">
-              <img
+              <Image
                 src="/images/gpu-hardware.svg"
                 alt="NVIDIA RTX 2050 4GB benchmark and hardware constraints"
+                width={640}
+                height={380}
                 className="w-full h-auto rounded-lg border border-zinc-200 dark:border-zinc-800"
               />
             </div>
