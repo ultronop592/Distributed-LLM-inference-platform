@@ -25,44 +25,31 @@ export default function AutoRefresh({ seconds = 5 }: { seconds?: number }) {
   }
 
   return (
-    <div className="flex items-center gap-2">
-      <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-xs text-slate-600">
+    <div className="flex items-center gap-1.5">
+      <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-xs text-zinc-700 dark:text-zinc-300">
         <span
-          className={`inline-block w-2 h-2 rounded-full ${
-            enabled ? "bg-emerald-500 animate-pulse" : "bg-slate-400"
+          className={`inline-block w-1.5 h-1.5 rounded-full ${
+            enabled ? "bg-emerald-600" : "bg-zinc-400"
           }`}
         />
-        <span className="font-medium">{enabled ? `Live (${seconds}s)` : "Paused"}</span>
+        <span className="font-mono text-[11px]">{enabled ? `${seconds}s` : "paused"}</span>
       </div>
 
       <button
+        type="button"
         onClick={() => setEnabled((prev) => !prev)}
-        title={enabled ? "Pause live auto-refresh" : "Resume live auto-refresh"}
-        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors cursor-pointer"
+        className="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181b] px-2.5 py-1 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:border-zinc-300 dark:hover:border-zinc-700 hover:text-zinc-950 dark:hover:text-white transition-colors cursor-pointer"
       >
         {enabled ? "Pause" : "Resume"}
       </button>
 
       <button
+        type="button"
         onClick={handleManualRefresh}
         disabled={isPending}
-        title="Refresh data now"
-        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors disabled:opacity-50 cursor-pointer"
+        className="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181b] px-2.5 py-1 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:border-zinc-300 dark:hover:border-zinc-700 hover:text-zinc-950 dark:hover:text-white transition-colors disabled:opacity-50 cursor-pointer"
       >
-        <svg
-          className={`w-3.5 h-3.5 text-slate-500 ${isPending ? "animate-spin" : ""}`}
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          strokeWidth="2"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"
-          />
-        </svg>
-        <span>Refresh</span>
+        {isPending ? "Syncing..." : "Refresh"}
       </button>
     </div>
   );
