@@ -6,14 +6,19 @@ export const metadata: Metadata = {
   description: "Load-aware inference gateway, reverse-connected GPU workers, and multi-tenant telemetry console.",
 };
 
+const themeScript = `(function(){try{var t=localStorage.getItem('cs_theme');if(t==='dark'){document.documentElement.classList.add('dark');}}catch(e){}})();`;
+
 export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="h-full bg-slate-50 text-slate-900 antialiased">
-      <body className="min-h-full flex flex-col font-sans">
+    <html lang="en" suppressHydrationWarning className="h-full antialiased">
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
+      <body className="min-h-full flex flex-col font-sans bg-[#fafafa] text-zinc-950 dark:bg-[#111113] dark:text-zinc-50">
         {children}
       </body>
     </html>
