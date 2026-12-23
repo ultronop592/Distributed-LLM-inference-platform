@@ -71,7 +71,7 @@ export default function KeyManager({ keys }: { keys: KeyRow[] }) {
   }
 
   async function revoke(id: number, keyName: string) {
-    if (!confirm(`Are you sure you want to revoke key "${keyName}"? All client requests using this key will be rejected immediately.`)) {
+    if (!confirm(`Revoke key "${keyName}"? All requests using this key will be rejected immediately.`)) {
       return;
     }
     setError(null);
@@ -110,184 +110,130 @@ export default function KeyManager({ keys }: { keys: KeyRow[] }) {
 
   return (
     <section className="space-y-6">
-      {/* Header & Create Form */}
-      <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-semibold text-slate-900 tracking-tight">API Key Management</h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Generate SHA-256 hashed bearer tokens for authorized OpenAI-compatible client completions.
-            </p>
-          </div>
+      <div className="bg-white dark:bg-[#18181b] rounded-xl border border-zinc-200 dark:border-zinc-800 p-6 space-y-5">
+        <div>
+          <h2 className="text-base font-semibold text-zinc-950 dark:text-white tracking-tight">API Key Management</h2>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+            Generate SHA-256 hashed bearer tokens for OpenAI-compatible completions.
+          </p>
         </div>
 
         <form onSubmit={createKey} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-          <div className="relative flex-1">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
-              </svg>
-            </div>
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Key label, e.g. web-app-prod, evaluation-suite"
-              maxLength={64}
-              disabled={busy}
-              className="w-full pl-9 pr-4 py-2 text-sm rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-500 transition-all shadow-sm"
-            />
-          </div>
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Key label, e.g. web-app-prod, benchmark-run"
+            maxLength={64}
+            disabled={busy}
+            className="flex-1 px-3.5 py-2 text-sm rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#111113] text-zinc-950 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-zinc-950 dark:focus:border-zinc-400 transition-colors"
+          />
 
           <button
             type="submit"
             disabled={busy || name.trim().length === 0}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900/20 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer shrink-0"
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-zinc-950 dark:bg-zinc-100 px-4 py-2 text-sm font-medium text-white dark:text-zinc-950 hover:bg-zinc-800 dark:hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer shrink-0"
           >
-            {busy ? (
-              <>
-                <svg className="w-4 h-4 animate-spin text-white" fill="none" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-                </svg>
-                <span>Generating...</span>
-              </>
-            ) : (
-              <>
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
-                </svg>
-                <span>Create Secret Key</span>
-              </>
-            )}
+            {busy ? "Generating..." : "Create Secret Key"}
           </button>
         </form>
 
         {error && (
-          <div className="rounded-lg bg-rose-50 border border-rose-200 p-3 text-xs text-rose-800 flex items-center gap-2">
-            <svg className="w-4 h-4 text-rose-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            <span>{error}</span>
+          <div className="rounded-lg bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 p-3 text-xs text-rose-800 dark:text-rose-200">
+            {error}
           </div>
         )}
 
-        {/* Secret Key Modal/Alert Banner */}
         {createdKey && (
-          <div className="rounded-xl border border-amber-300 bg-amber-50/70 p-5 shadow-sm space-y-3">
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-2 text-amber-900 font-semibold text-sm">
-                <svg className="w-5 h-5 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                </svg>
-                <span>Save Your Secret API Key</span>
-              </div>
+          <div className="rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/30 p-4 space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-xs font-semibold text-amber-950 dark:text-amber-200">
+                Save your secret API key now — it will not be shown again.
+              </span>
               <button
+                type="button"
                 onClick={() => setCreatedKey(null)}
-                className="text-amber-700 hover:text-amber-900 p-1 rounded hover:bg-amber-100 transition-colors cursor-pointer"
-                title="Dismiss key view"
+                className="text-xs font-medium text-amber-900 dark:text-amber-300 hover:underline cursor-pointer"
               >
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                </svg>
+                Dismiss
               </button>
             </div>
 
-            <p className="text-xs text-amber-800">
-              Please copy and store this API key now. For your security, this key is hashed with SHA-256 and will never be shown again.
-            </p>
-
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-slate-900 rounded-lg p-3 shadow-inner">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-zinc-950 dark:bg-[#111113] border border-zinc-800 rounded-lg p-3">
               <code className="flex-1 font-mono text-xs text-emerald-400 break-all select-all">
                 {createdKey}
               </code>
               <button
+                type="button"
                 onClick={handleCopyKey}
-                className="inline-flex items-center justify-center gap-1.5 rounded-md bg-white/10 hover:bg-white/20 text-white text-xs font-medium px-3 py-1.5 transition-colors cursor-pointer shrink-0"
+                className="rounded-md bg-white/10 hover:bg-white/20 text-white text-xs font-medium px-3 py-1.5 transition-colors cursor-pointer shrink-0"
               >
-                {copiedKey ? (
-                  <>
-                    <svg className="w-3.5 h-3.5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7" />
-                    </svg>
-                    <span className="text-emerald-400 font-semibold">Copied!</span>
-                  </>
-                ) : (
-                  <>
-                    <svg className="w-3.5 h-3.5 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                    </svg>
-                    <span>Copy Key</span>
-                  </>
-                )}
+                {copiedKey ? "Copied" : "Copy Key"}
               </button>
             </div>
           </div>
         )}
       </div>
 
-      {/* API Keys Table */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden space-y-0">
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-slate-900">Provisioned Keys</h3>
-          <span className="text-xs text-slate-500 font-mono">
-            {keys.filter((k) => !k.revoked).length} active keys
+      <div className="bg-white dark:bg-[#18181b] rounded-xl border border-zinc-200 dark:border-zinc-800 overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
+          <h3 className="text-sm font-semibold text-zinc-950 dark:text-white">Provisioned Keys</h3>
+          <span className="text-xs text-zinc-500 dark:text-zinc-400 font-mono tabular-nums">
+            {keys.filter((k) => !k.revoked).length} active
           </span>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="bg-slate-50/75 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <tr className="bg-zinc-50/70 dark:bg-[#141417] border-b border-zinc-200 dark:border-zinc-800 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                 <th className="py-3 px-4">Label</th>
-                <th className="py-3 px-4">Key Prefix</th>
-                <th className="py-3 px-4">Created Date</th>
+                <th className="py-3 px-4">Prefix</th>
+                <th className="py-3 px-4">Created</th>
                 <th className="py-3 px-4 text-right">Requests</th>
                 <th className="py-3 px-4 text-right">Prompt Tokens</th>
                 <th className="py-3 px-4 text-right">Completion Tokens</th>
                 <th className="py-3 px-4 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
               {keys.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-8 px-4 text-center text-slate-500 text-xs">
-                    No API keys created yet. Generate your first key using the form above.
+                  <td colSpan={7} className="py-8 px-4 text-center text-zinc-500 dark:text-zinc-400 text-xs">
+                    No API keys created yet.
                   </td>
                 </tr>
               ) : (
                 keys.map((key) => (
-                  <tr key={key.id} className="hover:bg-slate-50/60 transition-colors">
-                    <td className="py-3 px-4 font-medium text-slate-900">
-                      {key.name}
-                    </td>
+                  <tr key={key.id} className="hover:bg-zinc-50/60 dark:hover:bg-zinc-800/40 transition-colors">
+                    <td className="py-3 px-4 font-medium text-zinc-950 dark:text-white">{key.name}</td>
                     <td className="py-3 px-4">
-                      <span className="font-mono text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
-                        {key.prefix}•••
+                      <span className="font-mono text-xs px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700">
+                        {key.prefix}...
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-xs text-slate-500 font-mono">
+                    <td className="py-3 px-4 text-xs text-zinc-500 dark:text-zinc-400 font-mono tabular-nums">
                       {key.created}
                     </td>
-                    <td className="py-3 px-4 text-right font-mono text-slate-700">
+                    <td className="py-3 px-4 text-right font-mono tabular-nums text-zinc-700 dark:text-zinc-300">
                       {formatNumber(key.requests)}
                     </td>
-                    <td className="py-3 px-4 text-right font-mono text-slate-700">
+                    <td className="py-3 px-4 text-right font-mono tabular-nums text-zinc-700 dark:text-zinc-300">
                       {formatNumber(key.promptTokens)}
                     </td>
-                    <td className="py-3 px-4 text-right font-mono text-slate-700">
+                    <td className="py-3 px-4 text-right font-mono tabular-nums text-zinc-700 dark:text-zinc-300">
                       {formatNumber(key.completionTokens)}
                     </td>
                     <td className="py-3 px-4 text-right">
                       {key.revoked ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-500 border border-slate-200">
-                          <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700">
                           Revoked
                         </span>
                       ) : (
                         <button
+                          type="button"
                           onClick={() => revoke(key.id, key.name)}
                           disabled={revokingId === key.id}
-                          className="inline-flex items-center gap-1 rounded px-2.5 py-1 text-xs font-medium text-rose-600 hover:bg-rose-50 border border-rose-200/80 transition-colors disabled:opacity-50 cursor-pointer"
+                          className="rounded px-2.5 py-1 text-xs font-medium text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 border border-rose-200 dark:border-rose-800 transition-colors disabled:opacity-50 cursor-pointer"
                         >
                           {revokingId === key.id ? "Revoking..." : "Revoke"}
                         </button>
@@ -301,37 +247,23 @@ export default function KeyManager({ keys }: { keys: KeyRow[] }) {
         </div>
       </div>
 
-      {/* Quick Developer Testing Helper Card */}
-      <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3">
+      <div className="bg-white dark:bg-[#18181b] rounded-xl border border-zinc-200 dark:border-zinc-800 p-5 space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="text-slate-900 font-semibold text-sm">cURL Quick Test</span>
-            <span className="text-[11px] bg-slate-100 text-slate-600 border border-slate-200 px-2 py-0.5 rounded font-mono">
+            <span className="text-zinc-950 dark:text-white font-semibold text-sm">cURL Quick Test</span>
+            <span className="text-[11px] bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700 px-2 py-0.5 rounded font-mono">
               /v1/chat/completions
             </span>
           </div>
           <button
+            type="button"
             onClick={handleCopyCurl}
-            className="inline-flex items-center gap-1.5 text-xs text-slate-600 hover:text-slate-900 font-medium px-2.5 py-1 rounded border border-slate-200 hover:bg-slate-50 transition-colors cursor-pointer"
+            className="text-xs text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white font-medium px-2.5 py-1 rounded border border-zinc-200 dark:border-zinc-700 hover:border-zinc-300 dark:hover:border-zinc-600 transition-colors cursor-pointer"
           >
-            {copiedCurl ? (
-              <>
-                <svg className="w-3.5 h-3.5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7" />
-                </svg>
-                <span className="text-emerald-600 font-semibold">Copied command!</span>
-              </>
-            ) : (
-              <>
-                <svg className="w-3.5 h-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                </svg>
-                <span>Copy cURL</span>
-              </>
-            )}
+            {copiedCurl ? "Copied" : "Copy cURL"}
           </button>
         </div>
-        <div className="bg-slate-900 rounded-lg p-3 overflow-x-auto text-slate-200 font-mono text-xs shadow-inner">
+        <div className="bg-zinc-950 dark:bg-[#111113] border border-zinc-800 rounded-lg p-3.5 overflow-x-auto text-zinc-100 font-mono text-xs">
           <pre>{curlExample}</pre>
         </div>
       </div>
