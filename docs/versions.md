@@ -131,3 +131,5 @@ zope.interface==8.7
 | GPU memory used with model loaded | TBD |
 | 64-token completion, direct to vLLM | TBD |
 | 64-token completion, through gateway | TBD |
+PROMETHEUS_IMAGE=prom/prometheus@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
+GRAFANA_IMAGE=grafana/grafana@sha256:5733544633c2af3000acf7cb689848aaa9a87f8562d15e3f27b3f0f1341263a7
