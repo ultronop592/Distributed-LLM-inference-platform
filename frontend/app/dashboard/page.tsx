@@ -4,8 +4,7 @@ import { redirect } from "next/navigation";
 import AutoRefresh from "@/components/auto-refresh";
 import KeyManager, { type KeyRow } from "@/components/key-manager";
 import MetricsOverview from "@/components/metrics-overview";
-import SignOut from "@/components/sign-out";
-import ThemeToggle from "@/components/theme-toggle";
+import SiteHeader from "@/components/site-header";
 import { loadDashboard } from "@/lib/gateway";
 import { isAuthenticated } from "@/lib/session";
 
@@ -45,25 +44,11 @@ export default async function DashboardPage() {
 
   return (
     <div className="min-h-screen bg-[#fafafa] dark:bg-[#111113] text-zinc-950 dark:text-zinc-50 flex flex-col">
-      {/* Full-Width Sticky Header */}
-      <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#18181b]/95 backdrop-blur-sm border-b border-zinc-200 dark:border-zinc-800">
-        <div className="w-full px-6 sm:px-10 lg:px-14 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <Link href="/" className="flex items-center gap-2.5">
-              <span className="w-8 h-8 rounded-md bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 flex items-center justify-center">
-                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M3 15a4 4 0 004 4h10a4 4 0 004-4 4 4 0 00-4-4 7 7 0 00-13 1 4 4 0 00-1 3z" />
-                </svg>
-              </span>
-              <span className="font-bold text-base tracking-tight text-zinc-950 dark:text-zinc-50">CloudScale AI</span>
-            </Link>
-            <span className="text-zinc-300 dark:text-zinc-700">/</span>
-            <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-              Operations Console
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2 sm:gap-2.5">
+      <SiteHeader
+        active="dashboard"
+        authed={true}
+        rightSlot={
+          <>
             <div
               className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${
                 data.gatewayOnline
@@ -95,12 +80,9 @@ export default async function DashboardPage() {
             <div className="hidden lg:block">
               <AutoRefresh seconds={5} />
             </div>
-
-            <ThemeToggle />
-            <SignOut />
-          </div>
-        </div>
-      </header>
+          </>
+        }
+      />
 
       <main className="flex-1 w-full px-6 sm:px-10 lg:px-14 py-8 sm:py-10 space-y-10">
         {/* Console Title Strip */}
