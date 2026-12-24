@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" fill="none">
+  <rect width="720" height="420" fill="#fafafa"/>
+  <defs>
+    <pattern id="iso-dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#e4e4e7"/>
+    </pattern>
+  </defs>
+  <rect width="720" height="420" fill="url(#iso-dots)"/>
+
+  <!-- Left: 3D Isometric Cloud Gateway Stack -->
+  <g transform="translate(80, 90)">
+    <!-- Bottom Isometric Layer: Neon Postgres -->
+    <polygon points="100,190 190,145 100,100 10,145" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+    <polygon points="10,145 100,190 100,224 10,179" fill="#d1fae5" stroke="#059669" stroke-width="1.8"/>
+    <polygon points="190,145 100,190 100,224 190,179" fill="#a7f3d0" stroke="#059669" stroke-width="1.8"/>
+
+    <!-- Middle Isometric Layer: KeyCache & Limiter -->
+    <polygon points="100,136 190,91 100,46 10,91" fill="#ffffff" stroke="#09090b" stroke-width="1.8"/>
+    <polygon points="10,91 100,136 100,166 10,121" fill="#f4f4f5" stroke="#09090b" stroke-width="1.8"/>
+    <polygon points="190,91 100,136 100,166 190,121" fill="#e4e4e7" stroke="#09090b" stroke-width="1.8"/>
+
+    <!-- Top Isometric Layer: FastAPI Gateway -->
+    <polygon points="100,82 190,37 100,-8 10,37" fill="#18181b" stroke="#09090b" stroke-width="1.8"/>
+    <polygon points="10,37 100,82 100,112 10,67" fill="#09090b" stroke="#09090b" stroke-width="1.8"/>
+    <polygon points="190,37 100,82 100,112 190,67" fill="#27272a" stroke="#09090b" stroke-width="1.8"/>
+    <circle cx="34" cy="64" r="4" fill="#10b981"/>
+    <circle cx="48" cy="71" r="4" fill="#10b981"/>
+
+    <text x="100" y="256" text-anchor="middle" font-family="monospace" font-size="12" font-weight="bold" fill="#09090b">3D CLOUD GATEWAY</text>
+    <text x="100" y="274" text-anchor="middle" font-family="monospace" font-size="10" fill="#71717a">FastAPI · KeyCache · Postgres</text>
+  </g>
+
+  <!-- Center: 2D Character Engineer + Outbound Tunnel -->
+  <g transform="translate(300, 145)">
+    <line x1="-25" y1="45" x2="145" y2="45" stroke="#059669" stroke-width="2.5" stroke-dasharray="6 5"/>
+    <polygon points="-25,45 -15,39 -15,51" fill="#059669"/>
+    <rect x="8" y="14" width="104" height="22" rx="4" fill="#09090b"/>
+    <text x="60" y="29" text-anchor="middle" font-family="monospace" font-size="10" fill="#ffffff">OUTBOUND WSS</text>
+
+    <!-- 2D Character Inspecting Traffic -->
+    <g transform="translate(34, 72)">
+      <circle cx="26" cy="22" r="14" fill="#ffffff" stroke="#09090b" stroke-width="2"/>
+      <path d="M12 19 C14 7, 38 7, 40 19" fill="#09090b"/>
+      <circle cx="21" cy="23" r="1.5" fill="#09090b"/>
+      <circle cx="31" cy="23" r="1.5" fill="#09090b"/>
+      <path d="M4 62 C4 44, 48 44, 48 62" fill="#f4f4f5" stroke="#09090b" stroke-width="2"/>
+      <rect x="10" y="54" width="32" height="18" rx="3" fill="#09090b"/>
+      <rect x="13" y="57" width="26" height="12" rx="1" fill="#10b981"/>
+    </g>
+    <text x="60" y="160" text-anchor="middle" font-family="monospace" font-size="10" fill="#52525b">0 INBOUND PORTS</text>
+  </g>
+
+  <!-- Right: 3D Isometric GPU Worker Node -->
+  <g transform="translate(460, 88)">
+    <!-- 3D GPU Base Cube -->
+    <polygon points="100,190 190,145 100,100 10,145" fill="#f4f4f5" stroke="#09090b" stroke-width="1.8"/>
+    <polygon points="10,145 100,190 100,224 10,179" fill="#e4e4e7" stroke="#09090b" stroke-width="1.8"/>
+    <polygon points="190,145 100,190 100,224 190,179" fill="#d4d4d8" stroke="#09090b" stroke-width="1.8"/>
+
+    <!-- 3D vLLM Engine Block -->
+    <polygon points="100,126 184,84 100,42 16,84" fill="#18181b" stroke="#09090b" stroke-width="1.8"/>
+    <polygon points="16,84 100,126 100,174 16,132" fill="#09090b" stroke="#09090b" stroke-width="1.8"/>
+    <polygon points="184,84 100,126 100,174 184,132" fill="#27272a" stroke="#09090b" stroke-width="1.8"/>
+
+    <!-- Glowing-free crisp LED bars -->
+    <line x1="30" y1="108" x2="82" y2="134" stroke="#10b981" stroke-width="4" stroke-linecap="round"/>
+    <line x1="30" y1="122" x2="68" y2="141" stroke="#34d399" stroke-width="4" stroke-linecap="round"/>
+
+    <!-- 2D Operator Character on top -->
+    <g transform="translate(74, -10)">
+      <circle cx="26" cy="20" r="12" fill="#ffffff" stroke="#09090b" stroke-width="2"/>
+      <path d="M14 17 C16 7, 36 7, 38 17" fill="#09090b"/>
+      <circle cx="22" cy="21" r="1.4" fill="#09090b"/>
+      <circle cx="30" cy="21" r="1.4" fill="#09090b"/>
+      <path d="M8 50 C8 36, 44 36, 44 50" fill="#fafafa" stroke="#09090b" stroke-width="2"/>
+    </g>
+
+    <text x="100" y="256" text-anchor="middle" font-family="monospace" font-size="12" font-weight="bold" fill="#09090b">3D GPU WORKER + vLLM</text>
+    <text x="100" y="274" text-anchor="middle" font-family="monospace" font-size="10" fill="#71717a">RTX 2050 / AWS g4dn.xlarge</text>
+  </g>
+</svg>
