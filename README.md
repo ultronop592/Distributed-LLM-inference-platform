@@ -439,6 +439,7 @@ See [`PLAN.md`](PLAN.md) for the full week-by-week plan.
 
 - [`PLAN.md`](PLAN.md): implementation plan
 - [`docs/architecture.md`](docs/architecture.md): architecture details
+- [`docs/frontend-guide.md`](docs/frontend-guide.md): frontend architecture, pages, and verification procedure
 - [`docs/decisions/`](docs/decisions): architecture decision records
 - [`docs/benchmarks.md`](docs/benchmarks.md): benchmark results and methodology
 - [`docs/security.md`](docs/security.md): security notes
