@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340" fill="none">
+  <rect width="720" height="340" fill="#fafafa"/>
+  <defs>
+    <pattern id="r-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#efefef" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="720" height="340" fill="url(#r-grid)"/>
+
+  <!-- Step 1: Request -->
+  <rect x="32" y="100" width="136" height="140" rx="10" fill="#ffffff" stroke="#09090b" stroke-width="2"/>
+  <rect x="44" y="114" width="112" height="24" rx="4" fill="#09090b"/>
+  <text x="100" y="130" text-anchor="middle" font-family="monospace" font-size="10" font-weight="bold" fill="#ffffff">1. CLIENT</text>
+  <text x="100" y="164" text-anchor="middle" font-family="monospace" font-size="10" fill="#09090b">model: &quot;auto&quot;</text>
+  <text x="100" y="184" text-anchor="middle" font-family="monospace" font-size="10" fill="#71717a">Bearer csk_...</text>
+  <rect x="48" y="200" width="104" height="24" rx="4" fill="#f4f4f5" stroke="#e4e4e7"/>
+  <text x="100" y="216" text-anchor="middle" font-family="monospace" font-size="9" fill="#3f3f46">SSE Stream</text>
+
+  <!-- Arrow 1->2 -->
+  <line x1="168" y1="170" x2="210" y2="170" stroke="#09090b" stroke-width="2"/>
+  <polygon points="210,170 202,165 202,175" fill="#09090b"/>
+
+  <!-- Step 2: KeyCache + Limiter -->
+  <rect x="210" y="84" width="150" height="172" rx="10" fill="#ffffff" stroke="#09090b" stroke-width="2"/>
+  <rect x="222" y="98" width="126" height="24" rx="4" fill="#09090b"/>
+  <text x="285" y="114" text-anchor="middle" font-family="monospace" font-size="10" font-weight="bold" fill="#ffffff">2. AUTH &amp; GUARD</text>
+  <rect x="222" y="134" width="126" height="32" rx="5" fill="#ecfdf5" stroke="#10b981"/>
+  <text x="285" y="154" text-anchor="middle" font-family="monospace" font-size="10" fill="#065f46">KeyCache (30s TTL)</text>
+  <rect x="222" y="174" width="126" height="32" rx="5" fill="#fafafa" stroke="#e4e4e7"/>
+  <text x="285" y="194" text-anchor="middle" font-family="monospace" font-size="10" fill="#09090b">RateLimiter (429)</text>
+  <rect x="222" y="214" width="126" height="30" rx="5" fill="#fafafa" stroke="#e4e4e7"/>
+  <text x="285" y="233" text-anchor="middle" font-family="monospace" font-size="10" fill="#09090b">Size Check (413)</text>
+
+  <!-- Arrow 2->3 -->
+  <line x1="360" y1="170" x2="402" y2="170" stroke="#09090b" stroke-width="2"/>
+  <polygon points="402,170 394,165 394,175" fill="#09090b"/>
+
+  <!-- Step 3: Auto Router & Strategy -->
+  <rect x="402" y="60" width="154" height="220" rx="10" fill="#ffffff" stroke="#09090b" stroke-width="2"/>
+  <rect x="414" y="74" width="130" height="24" rx="4" fill="#09090b"/>
+  <text x="479" y="90" text-anchor="middle" font-family="monospace" font-size="10" font-weight="bold" fill="#ffffff">3. ROUTING</text>
+  <text x="479" y="118" text-anchor="middle" font-family="monospace" font-size="10" fill="#52525b">AUTO_THRESHOLD=400</text>
+  <rect x="414" y="130" width="130" height="36" rx="5" fill="#fafafa" stroke="#e4e4e7"/>
+  <text x="479" y="152" text-anchor="middle" font-family="monospace" font-size="10" fill="#09090b">least_loaded</text>
+  <rect x="414" y="174" width="130" height="36" rx="5" fill="#fafafa" stroke="#e4e4e7"/>
+  <text x="479" y="196" text-anchor="middle" font-family="monospace" font-size="10" fill="#09090b">round_robin / random</text>
+  <rect x="414" y="218" width="130" height="44" rx="5" fill="#fef3c7" stroke="#f59e0b"/>
+  <text x="479" y="238" text-anchor="middle" font-family="monospace" font-size="9" font-weight="bold" fill="#92400e">MAX_QUEUE=32</text>
+  <text x="479" y="253" text-anchor="middle" font-family="monospace" font-size="9" fill="#92400e">503 Retry-After: 1</text>
+
+  <!-- Arrows 3->4 -->
+  <line x1="556" y1="120" x2="594" y2="92" stroke="#059669" stroke-width="2"/>
+  <line x1="556" y1="220" x2="594" y2="248" stroke="#09090b" stroke-width="2"/>
+
+  <!-- Step 4: Worker Tiers -->
+  <rect x="594" y="46" width="102" height="96" rx="8" fill="#09090b"/>
+  <text x="645" y="76" text-anchor="middle" font-family="monospace" font-size="10" font-weight="bold" fill="#10b981">SMALL TIER</text>
+  <text x="645" y="96" text-anchor="middle" font-family="monospace" font-size="9" fill="#ffffff">Qwen2.5-0.5B</text>
+  <text x="645" y="114" text-anchor="middle" font-family="monospace" font-size="9" fill="#a1a1aa">short prompts</text>
+
+  <rect x="594" y="198" width="102" height="96" rx="8" fill="#09090b"/>
+  <text x="645" y="228" text-anchor="middle" font-family="monospace" font-size="10" font-weight="bold" fill="#ffffff">LARGE TIER</text>
+  <text x="645" y="248" text-anchor="middle" font-family="monospace" font-size="9" fill="#ffffff">1.5B-AWQ</text>
+  <text x="645" y="266" text-anchor="middle" font-family="monospace" font-size="9" fill="#a1a1aa">&gt; 400 chars</text>
+</svg>
