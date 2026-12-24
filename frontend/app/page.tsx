@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import LiveStreamPreview from "@/components/live-stream-preview";
-import ThemeToggle from "@/components/theme-toggle";
+import SiteHeader from "@/components/site-header";
 import WorkflowDiagram from "@/components/workflow-diagram";
 import { isAuthenticated } from "@/lib/session";
 
@@ -65,60 +65,7 @@ export default async function HomePage() {
 
   return (
     <div className="min-h-screen bg-[#fafafa] dark:bg-[#111113] text-zinc-950 dark:text-zinc-50 flex flex-col">
-      {/* Full-Width Sticky Header */}
-      <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#18181b]/95 backdrop-blur-sm border-b border-zinc-200 dark:border-zinc-800">
-        <div className="w-full px-6 sm:px-10 lg:px-14 h-16 flex items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2.5">
-            <span className="w-8 h-8 rounded-md bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 flex items-center justify-center">
-              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M3 15a4 4 0 004 4h10a4 4 0 004-4 4 4 0 00-4-4 7 7 0 00-13 1 4 4 0 00-1 3z" />
-              </svg>
-            </span>
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-base tracking-tight text-zinc-950 dark:text-zinc-50">CloudScale AI</span>
-              <span className="hidden sm:inline-block font-mono text-[11px] px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700">
-                v0.1.0
-              </span>
-            </div>
-          </Link>
-
-          <nav className="hidden lg:flex items-center gap-8 text-sm font-medium text-zinc-600 dark:text-zinc-400">
-            <a href="#workflow" className="hover:text-zinc-950 dark:hover:text-white transition-colors">Workflow</a>
-            <a href="#architecture" className="hover:text-zinc-950 dark:hover:text-white transition-colors">Architecture</a>
-            <a href="#why" className="hover:text-zinc-950 dark:hover:text-white transition-colors">Why CloudScale</a>
-            <a href="#deploy" className="hover:text-zinc-950 dark:hover:text-white transition-colors">Deployments</a>
-            <a href="#api" className="hover:text-zinc-950 dark:hover:text-white transition-colors">API Surface</a>
-          </nav>
-
-          <div className="flex items-center gap-2.5">
-            <ThemeToggle />
-            {authed ? (
-              <Link
-                href="/dashboard"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-950 dark:bg-zinc-100 px-4 py-2 text-xs font-semibold text-white dark:text-zinc-950 hover:bg-zinc-800 dark:hover:bg-white transition-colors"
-              >
-                <span>Open Console</span>
-                <span aria-hidden="true">-&gt;</span>
-              </Link>
-            ) : (
-              <>
-                <Link
-                  href="/login"
-                  className="inline-flex items-center rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181b] px-3.5 py-2 text-xs font-semibold text-zinc-800 dark:text-zinc-200 hover:border-zinc-300 dark:hover:border-zinc-700 hover:text-zinc-950 dark:hover:text-white transition-colors"
-                >
-                  Sign in
-                </Link>
-                <Link
-                  href="/dashboard"
-                  className="inline-flex items-center rounded-lg bg-zinc-950 dark:bg-zinc-100 px-4 py-2 text-xs font-semibold text-white dark:text-zinc-950 hover:bg-zinc-800 dark:hover:bg-white transition-colors"
-                >
-                  Console
-                </Link>
-              </>
-            )}
-          </div>
-        </div>
-      </header>
+      <SiteHeader active="home" authed={authed} />
 
       <main className="flex-1 w-full px-6 sm:px-10 lg:px-14 py-12 lg:py-16 space-y-24">
         {/* Full-Width 2-Column Split Hero */}
@@ -201,10 +148,10 @@ export default async function HomePage() {
           <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181b] overflow-hidden flex flex-col">
             <div className="border-b border-zinc-200 dark:border-zinc-800 bg-[#fafafa] dark:bg-[#141417] p-4">
               <Image
-                src="/images/hybrid-topology.svg"
-                alt="Hybrid-cloud outbound WebSocket topology diagram"
-                width={640}
-                height={380}
+                src="/images/isometric-cluster.svg"
+                alt="3D Isometric Hybrid-Cloud Outbound WebSocket Topology"
+                width={720}
+                height={420}
                 className="w-full h-auto rounded-lg border border-zinc-200 dark:border-zinc-800"
               />
             </div>
