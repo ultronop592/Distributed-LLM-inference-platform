@@ -44,6 +44,26 @@ export default async function TelemetryPage() {
           </div>
         </div>
 
+        {/* External Observability Links */}
+        <div className="flex flex-wrap items-center gap-3 text-xs">
+          <a
+            href="http://localhost:3001"
+            target="_blank"
+            rel="noreferrer"
+            className="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181b] px-3 py-1.5 font-mono text-zinc-700 dark:text-zinc-300 hover:border-zinc-300 dark:hover:border-zinc-700"
+          >
+            Grafana (:3001) -&gt;
+          </a>
+          <a
+            href="http://localhost:9090"
+            target="_blank"
+            rel="noreferrer"
+            className="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181b] px-3 py-1.5 font-mono text-zinc-700 dark:text-zinc-300 hover:border-zinc-300 dark:hover:border-zinc-700"
+          >
+            Prometheus (:9090) -&gt;
+          </a>
+        </div>
+
         {/* Probe Status Strip */}
         <div className="grid grid-cols-1 sm:grid-cols-4 border border-zinc-200 dark:border-zinc-800 rounded-xl bg-white dark:bg-[#18181b] divide-y sm:divide-y-0 sm:divide-x divide-zinc-200 dark:divide-zinc-800 overflow-hidden">
           <div className="p-5 space-y-1">
@@ -85,6 +105,48 @@ export default async function TelemetryPage() {
             </p>
           </div>
         </div>
+
+        {/* Per-Key Usage Summary */}
+        <section className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-bold text-zinc-950 dark:text-white">Per-Key Usage Summary</h2>
+            <span className="font-mono text-xs text-zinc-500 dark:text-zinc-400">GET /api/usage</span>
+          </div>
+          <div className="bg-white dark:bg-[#18181b] rounded-xl border border-zinc-200 dark:border-zinc-800 overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs font-mono">
+                <thead className="bg-zinc-50 dark:bg-[#141417] border-b border-zinc-200 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400 uppercase">
+                  <tr>
+                    <th className="py-3 px-4">Key</th>
+                    <th className="py-3 px-4">Prefix</th>
+                    <th className="py-3 px-4 text-right">Requests</th>
+                    <th className="py-3 px-4 text-right">Prompt Tokens</th>
+                    <th className="py-3 px-4 text-right">Completion Tokens</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
+                  {data.usage.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="py-6 px-4 text-center text-zinc-500 dark:text-zinc-400">
+                        No usage recorded yet.
+                      </td>
+                    </tr>
+                  ) : (
+                    data.usage.map((u) => (
+                      <tr key={u.id}>
+                        <td className="py-2.5 px-4 font-semibold text-zinc-950 dark:text-zinc-100">{u.name}</td>
+                        <td className="py-2.5 px-4 text-zinc-500 dark:text-zinc-400">{u.prefix}...</td>
+                        <td className="py-2.5 px-4 text-right tabular-nums">{u.requests}</td>
+                        <td className="py-2.5 px-4 text-right tabular-nums">{u.prompt_tokens}</td>
+                        <td className="py-2.5 px-4 text-right tabular-nums">{u.completion_tokens}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
 
         {/* Prometheus /metrics Table */}
         <section className="space-y-4">
