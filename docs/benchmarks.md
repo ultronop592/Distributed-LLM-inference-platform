@@ -66,3 +66,11 @@ TTFC is time to first streamed chunk. The first request of each run includes war
 |---|---|---|---|---|
 | Native vLLM + gateway | not measured | not measured | not measured | not measured |
 | Docker Compose stack | not measured | not measured | not measured | not measured |
+
+## Compose Test Day Run (2026-12-25, `USE_SQLITE=1` fallback)
+- `preflight`: 3 passed, 0 failed (gateway unit tests, Docker reachable, GPU visible in Docker)
+- `stack`: 10 passed, 0 failed (6 services running, agent connected, `/metrics` auth, `/healthz`, `/livez`, vLLM hidden from host, frontend `/login`, Grafana healthy, Prometheus targets up)
+- `functional` (default Neon DB): failed (`gateway reaches the database`); rerun with `USE_SQLITE=1`: 9 passed, 0 failed (Neon not verified in Compose)
+- `backpressure` (`MAX_CONCURRENCY=2`, 12 concurrent requests): `2` x `200`, `10` x `503` with `Retry-After: 1` (3 passed, 0 failed)
+- `disconnect`: failed (`vllm running requests: before=0.0 during=0.0 after=0.0`)
+- `chaos`, `bench`, `metrics`: not run (stopped after `disconnect` failure)
