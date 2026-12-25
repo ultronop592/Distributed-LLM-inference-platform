@@ -34,8 +34,8 @@ const WHY_CARDS = [
 const DEPLOYMENT_MODES = [
   {
     mode: "MODE A · LOCAL",
-    title: "Docker Compose Stack",
-    detail: "Runs vLLM, FastAPI Gateway, Worker Agent, Next.js Dashboard, Prometheus, and Grafana together on a single GPU workstation.",
+    title: "6-Service Docker Compose Stack",
+    detail: "Runs vLLM, FastAPI Gateway, Worker Agent, Next.js Dashboard, Prometheus (:9090), and Grafana (:3001) on a single GPU workstation.",
     cmd: "docker compose -f infrastructure/docker/compose.yaml up -d",
   },
   {
