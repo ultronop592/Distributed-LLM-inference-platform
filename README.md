@@ -413,7 +413,8 @@ This table uses only two labels: `Verified` and `Written, not validated`.
 | Docker GPU smoke test | Verified |
 | Next.js dashboard | Written, not validated |
 | Routing strategies, auto routing, `/v1/models`, and key cache | Written, not validated (unit tests pass; live multi-worker run not validated) |
-| Prometheus and Grafana Compose stack | Written, not validated |
+| Prometheus and Grafana Compose stack | Tested locally with `USE_SQLITE=1` (`test_day.sh stack`: 10/10 PASS; `backpressure`: 3/3 PASS) |
+| Compose Neon DB & client disconnect (`test_day.sh`) | Not verified (Neon unreachable in Compose run; `disconnect` failed in Compose) |
 | k3s with GPU scheduling | Written, not validated |
 | Helm chart | Written, not validated |
 | llm-d routing (simulator and real vLLM) | Written, not validated |
