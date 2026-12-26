@@ -138,16 +138,24 @@ backpressure() {
 }
 
 disconnect() {
+  local before during after
+  if [ "$(wait_workers 1 180)" = "timeout" ]; then
+    echo "NOT RUN: no worker connected"
+    FAIL=$((FAIL + 1))
+    return 1
+  fi
+  echo "workers before: $(admin "$GW/api/workers" | python3 -c "import sys,json; print([(w['name'], w['inflight'], w['max_concurrency']) for w in json.load(sys.stdin)['workers']])")"
   read -r KEY_ID KEY < <(mkkey testday-dc)
   test -n "$KEY" || return 1
-  local before during after
   before=$(running)
-  ( TIMEOUT=4 post "$KEY" "$(body 'Write a very long story about a dragon.' 1500 true)" -N -o /dev/null ) &
+  ( TIMEOUT=4 post "$KEY" "$(body 'Write a very long story about a dragon.' 1500 true)" -N -o /tmp/dc_body -w '%{http_code}' > /tmp/dc_status ) &
   sleep 2
   during=$(running)
   wait
   sleep 3
   after=$(running)
+  echo "request status: $(cat /tmp/dc_status) body: $(head -c 120 /tmp/dc_body)"
+  echo "workers after: $(admin "$GW/api/workers" | python3 -c "import sys,json; print([(w['name'], w['inflight'], w['max_concurrency']) for w in json.load(sys.stdin)['workers']])")"
   echo "vllm running requests: before=$before during=$during after=$after"
   check "GPU stops after client disconnect" test "$before" = "0.0" -a "$during" = "1.0" -a "$after" = "0.0"
 }
