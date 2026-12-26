@@ -413,14 +413,14 @@ This table uses only two labels: `Verified` and `Written, not validated`.
 | Docker GPU smoke test | Verified |
 | Next.js dashboard | Written, not validated |
 | Routing strategies, auto routing, `/v1/models`, and key cache | Written, not validated (unit tests pass; live multi-worker run not validated) |
-| Prometheus and Grafana Compose stack | Tested locally with `USE_SQLITE=1` (`test_day.sh stack`: 10/10 PASS; `backpressure`: 3/3 PASS) |
-| Compose Neon DB & client disconnect (`test_day.sh`) | Not verified (Neon unreachable in Compose run; `disconnect` failed in Compose) |
+| Prometheus and Grafana Compose stack | Verified (Neon PostgreSQL: `stack` 10/10, `functional` 9/9, `backpressure` 3/3, `metrics` 2/2) |
+| Compose client disconnect (`test_day.sh disconnect`) | Partial (passed once `during=1.0`, failed on subsequent runs `during=0.0`) |
 | k3s with GPU scheduling | Written, not validated |
 | Helm chart | Written, not validated |
 | llm-d routing (simulator and real vLLM) | Written, not validated |
 | AWS GPU worker Compose & bootstrap | Written, not validated |
 | Render deployment | Written, not validated |
-| Chaos recovery & container vs native benchmarks | Written, not validated |
+| Chaos recovery & container vs native benchmarks | Verified (`chaos` 7/7; `container_u50` 1828 reqs, 0 failures, see `docs/benchmarks.md`) |
 ## Roadmap
 
 See [`PLAN.md`](PLAN.md) for the full week-by-week plan.
