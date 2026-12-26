@@ -50,6 +50,9 @@ services:
       AUTO_THRESHOLD_CHARS: ${AUTO_THRESHOLD_CHARS:-400}
     ports:
       - "127.0.0.1:8080:8080"
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/livez', timeout=3)"]
       interval: 10s
