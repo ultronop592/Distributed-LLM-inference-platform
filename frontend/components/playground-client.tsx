@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 
 const PRESETS = [
   {
@@ -22,7 +22,18 @@ const PRESETS = [
   },
 ];
 
-export default function PlaygroundClient({ connectedModels }: { connectedModels: string[] }) {
+export default function PlaygroundClient({
+  connectedModels,
+  userEmail,
+  keyPrefix,
+}: {
+  connectedModels: string[];
+  userEmail: string;
+  keyPrefix: string | null;
+}) {
+  const [models, setModels] = useState<string[]>(connectedModels);
+  const [refreshingModels, setRefreshingModels] = useState(false);
+  const [useCustomKey, setUseCustomKey] = useState(false);
   const [apiKey, setApiKey] = useState("");
   const [model, setModel] = useState(connectedModels[0] ?? "Qwen/Qwen2.5-0.5B-Instruct");
   const [maxTokens, setMaxTokens] = useState(128);
@@ -30,13 +41,45 @@ export default function PlaygroundClient({ connectedModels }: { connectedModels:
   const [output, setOutput] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [ttfcMs, setTtfcMs] = useState<number | null>(null);
   const [totalMs, setTotalMs] = useState<number | null>(null);
   const [usage, setUsage] = useState<{ prompt_tokens?: number; completion_tokens?: number } | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   const modelChoices = Array.from(
-    new Set(["auto", "Qwen/Qwen2.5-0.5B-Instruct", "Qwen/Qwen2.5-1.5B-Instruct-AWQ", ...connectedModels])
+    new Set(["auto", "Qwen/Qwen2.5-0.5B-Instruct", "Qwen/Qwen2.5-1.5B-Instruct-AWQ", ...models]),
   );
+
+  async function refreshModels() {
+    setRefreshingModels(true);
+    try {
+      const res = await fetch("/api/models", { cache: "no-store" });
+      if (res.ok) {
+        const data = (await res.json()) as { models?: string[] };
+        if (Array.isArray(data.models) && data.models.length > 0) {
+          setModels(data.models);
+        }
+      }
+    } catch {
+      // keep existing model list
+    } finally {
+      setRefreshingModels(false);
+    }
+  }
+
+  function stopStream() {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setBusy(false);
+  }
+
+  async function copyOutput() {
+    if (!output) return;
+    await navigator.clipboard.writeText(output);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  }
 
   async function runCompletion(event: FormEvent) {
     event.preventDefault();
@@ -47,14 +90,22 @@ export default function PlaygroundClient({ connectedModels }: { connectedModels:
     setTotalMs(null);
     setUsage(null);
 
+    const controller = new AbortController();
+    abortRef.current = controller;
     const started = performance.now();
     let firstChunkAt: number | null = null;
 
     try {
       const response = await fetch("/api/chat", {
         method: "POST",
+        signal: controller.signal,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ apiKey, model, prompt, maxTokens }),
+        body: JSON.stringify({
+          ...(useCustomKey && apiKey.trim() ? { apiKey: apiKey.trim() } : {}),
+          model,
+          prompt,
+          maxTokens,
+        }),
       });
 
       if (!response.ok || !response.body) {
@@ -101,40 +152,76 @@ export default function PlaygroundClient({ connectedModels }: { connectedModels:
       }
 
       setTotalMs(Math.round(performance.now() - started));
-    } catch {
-      setError("Network error while streaming completion from gateway.");
+    } catch (err) {
+      if ((err as Error)?.name !== "AbortError") {
+        setError("Network error while streaming completion from gateway.");
+      }
     } finally {
+      abortRef.current = null;
       setBusy(false);
     }
   }
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-      {/* Left: Request Builder */}
       <form
         onSubmit={runCompletion}
         className="lg:col-span-5 bg-white dark:bg-[#18181b] border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-5"
       >
-        <div>
-          <h2 className="text-base font-semibold text-zinc-950 dark:text-white">Request Configuration</h2>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-            Streams directly through <code className="font-mono">POST /v1/chat/completions</code>.
-          </p>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold text-zinc-950 dark:text-white">Request Configuration</h2>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+              Streams directly through <code className="font-mono">POST /v1/chat/completions</code>.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={refreshModels}
+            disabled={refreshingModels}
+            className="px-2.5 py-1 rounded-md border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-[#111113] text-[11px] font-mono text-zinc-700 dark:text-zinc-300 hover:border-zinc-300 dark:hover:border-zinc-600 disabled:opacity-50 cursor-pointer"
+          >
+            {refreshingModels ? "Syncing..." : "Sync Models"}
+          </button>
         </div>
 
-        <div className="space-y-1.5">
-          <label htmlFor="pg-apikey" className="block text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
-            API Key (csk_...)
-          </label>
-          <input
-            id="pg-apikey"
-            type="password"
-            value={apiKey}
-            onChange={(e) => setApiKey(e.target.value)}
-            placeholder="Paste an active key from Console"
-            required
-            className="w-full px-3.5 py-2 text-sm font-mono rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#111113] text-zinc-950 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:border-zinc-950 dark:focus:border-zinc-400"
-          />
+        <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#111113] p-3.5 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+              <span className="text-xs font-medium text-zinc-800 dark:text-zinc-200 truncate">
+                {userEmail}
+              </span>
+              {keyPrefix && (
+                <code className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-white dark:bg-[#18181b] border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">
+                  {keyPrefix}...
+                </code>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => setUseCustomKey((prev) => !prev)}
+              className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white shrink-0 cursor-pointer"
+            >
+              {useCustomKey ? "Use Session Key" : "Custom Key"}
+            </button>
+          </div>
+
+          {!useCustomKey ? (
+            <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+              Authenticated via JWT session. Your backend API key is attached server-side automatically.
+            </p>
+          ) : (
+            <input
+              id="pg-apikey"
+              type="password"
+              value={apiKey}
+              onChange={(e) => setApiKey(e.target.value)}
+              placeholder="Paste override key (csk_...)"
+              required
+              className="w-full px-3 py-1.5 text-xs font-mono rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#18181b] text-zinc-950 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:border-zinc-950 dark:focus:border-zinc-400"
+            />
+          )}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -208,13 +295,23 @@ export default function PlaygroundClient({ connectedModels }: { connectedModels:
         </div>
 
         <div className="flex items-center gap-2.5">
-          <button
-            type="submit"
-            disabled={busy || !apiKey.trim() || !prompt.trim()}
-            className="flex-1 rounded-lg bg-zinc-950 dark:bg-zinc-100 py-2.5 px-4 text-sm font-semibold text-white dark:text-zinc-950 hover:bg-zinc-800 dark:hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-          >
-            {busy ? "Streaming..." : "Send Streaming Request"}
-          </button>
+          {busy ? (
+            <button
+              type="button"
+              onClick={stopStream}
+              className="flex-1 rounded-lg bg-rose-600 hover:bg-rose-700 py-2.5 px-4 text-sm font-semibold text-white transition-colors cursor-pointer"
+            >
+              Stop Stream
+            </button>
+          ) : (
+            <button
+              type="submit"
+              disabled={!prompt.trim() || (useCustomKey && !apiKey.trim())}
+              className="flex-1 rounded-lg bg-zinc-950 dark:bg-zinc-100 py-2.5 px-4 text-sm font-semibold text-white dark:text-zinc-950 hover:bg-zinc-800 dark:hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+            >
+              Send Streaming Request
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -231,7 +328,6 @@ export default function PlaygroundClient({ connectedModels }: { connectedModels:
         </div>
       </form>
 
-      {/* Right: Streamed Response & Latency Readout */}
       <div className="lg:col-span-7 flex flex-col gap-5">
         <div className="grid grid-cols-3 border border-zinc-200 dark:border-zinc-800 rounded-xl bg-white dark:bg-[#18181b] divide-x divide-zinc-200 dark:divide-zinc-800 overflow-hidden">
           <div className="p-4">
@@ -260,14 +356,25 @@ export default function PlaygroundClient({ connectedModels }: { connectedModels:
           </div>
         </div>
 
-        <div className="flex-1 bg-white dark:bg-[#18181b] border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 flex flex-col space-y-3 min-h-[320px]">
+        <div className="flex-1 bg-white dark:bg-[#18181b] border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 flex flex-col space-y-3 min-h-[340px]">
           <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-3">
             <span className="font-mono text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
               Streamed Output
             </span>
-            <span className="font-mono text-xs text-zinc-500 dark:text-zinc-400">
-              {busy ? "streaming..." : "idle"}
-            </span>
+            <div className="flex items-center gap-3">
+              <span className="font-mono text-xs text-zinc-500 dark:text-zinc-400">
+                {busy ? "streaming..." : "idle"}
+              </span>
+              {output && (
+                <button
+                  type="button"
+                  onClick={copyOutput}
+                  className="px-2 py-0.5 rounded border border-zinc-200 dark:border-zinc-700 text-[11px] font-mono text-zinc-600 dark:text-zinc-300 hover:border-zinc-300 dark:hover:border-zinc-600 cursor-pointer"
+                >
+                  {copied ? "Copied" : "Copy"}
+                </button>
+              )}
+            </div>
           </div>
 
           {error && (

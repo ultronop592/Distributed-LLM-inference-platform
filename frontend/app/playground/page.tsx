@@ -3,23 +3,26 @@ import { redirect } from "next/navigation";
 import PlaygroundClient from "@/components/playground-client";
 import SiteHeader from "@/components/site-header";
 import { loadDashboard } from "@/lib/gateway";
-import { isAuthenticated } from "@/lib/session";
+import { getSession } from "@/lib/session";
+import { findUserById } from "@/lib/users";
 
 export const dynamic = "force-dynamic";
 
 export default async function PlaygroundPage() {
-  if (!(await isAuthenticated())) {
+  const session = await getSession();
+  if (!session) {
     redirect("/login");
   }
 
   const data = await loadDashboard();
   const connectedModels = Array.from(
-    new Set(data.workers.flatMap((w) => w.models))
+    new Set(data.workers.flatMap((w) => w.models)),
   ).sort();
+  const userRecord = session.role === "user" ? findUserById(session.sub) : null;
 
   return (
     <div className="min-h-screen bg-[#fafafa] dark:bg-[#111113] text-zinc-950 dark:text-zinc-50 flex flex-col">
-      <SiteHeader active="playground" authed={true} />
+      <SiteHeader active="playground" authed={true} userLabel={session.name} />
 
       <main className="flex-1 w-full px-6 sm:px-10 lg:px-14 py-8 sm:py-10 space-y-8">
         <div className="border-b border-zinc-200 dark:border-zinc-800 pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -39,7 +42,11 @@ export default async function PlaygroundPage() {
           </div>
         </div>
 
-        <PlaygroundClient connectedModels={connectedModels} />
+        <PlaygroundClient
+          connectedModels={connectedModels}
+          userEmail={session.email}
+          keyPrefix={userRecord?.keyPrefix ?? null}
+        />
       </main>
     </div>
   );
