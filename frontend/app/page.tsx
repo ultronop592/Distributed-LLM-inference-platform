@@ -4,7 +4,7 @@ import Link from "next/link";
 import LiveStreamPreview from "@/components/live-stream-preview";
 import SiteHeader from "@/components/site-header";
 import WorkflowDiagram from "@/components/workflow-diagram";
-import { isAuthenticated } from "@/lib/session";
+import { getSession } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
@@ -61,11 +61,12 @@ const ENDPOINTS = [
 ];
 
 export default async function HomePage() {
-  const authed = await isAuthenticated();
+  const session = await getSession();
+  const authed = session !== null;
 
   return (
     <div className="min-h-screen bg-[#fafafa] dark:bg-[#111113] text-zinc-950 dark:text-zinc-50 flex flex-col">
-      <SiteHeader active="home" authed={authed} />
+      <SiteHeader active="home" authed={authed} userLabel={session?.name} />
 
       <main className="flex-1 w-full px-6 sm:px-10 lg:px-14 py-12 lg:py-16 space-y-24">
         {/* Full-Width 2-Column Split Hero */}

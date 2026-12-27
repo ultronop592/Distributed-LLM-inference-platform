@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import SiteHeader from "@/components/site-header";
-import { isAuthenticated } from "@/lib/session";
+import { getSession } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
@@ -46,11 +46,12 @@ const LIFECYCLE = [
 ];
 
 export default async function ArchitecturePage() {
-  const authed = await isAuthenticated();
+  const session = await getSession();
+  const authed = session !== null;
 
   return (
     <div className="min-h-screen bg-[#fafafa] dark:bg-[#111113] text-zinc-950 dark:text-zinc-50 flex flex-col">
-      <SiteHeader active="architecture" authed={authed} />
+      <SiteHeader active="architecture" authed={authed} userLabel={session?.name} />
 
       <main className="flex-1 w-full px-6 sm:px-10 lg:px-14 py-12 space-y-16">
         <section className="max-w-4xl space-y-4">
