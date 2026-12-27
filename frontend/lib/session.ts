@@ -1,69 +1,86 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
+import { signJwt, verifyJwt } from "./jwt";
 
 const COOKIE_NAME = "cs_session";
 const MAX_AGE_SECONDS = 8 * 60 * 60;
 
-function secret(): string {
-    const value = process.env.SESSION_SECRET;
-    if (!value || value.length < 32) {
-        throw new Error("SESSION_SECRET must be set to at least 32 characters");
-    }
-    return value;
+export type SessionClaims = {
+  sub: string;
+  email: string;
+  name: string;
+  role: "user" | "admin";
+  keyId?: number;
+  iat: number;
+  exp: number;
+};
+
+function getSecret(): string {
+  const secret = process.env.SESSION_SECRET;
+  if (!secret || secret.length < 16) {
+    throw new Error("SESSION_SECRET must be at least 16 characters");
+  }
+  return secret;
 }
 
-function sign(payload: string): string {
-    return createHmac("sha256", secret()).update(payload).digest("hex");
+export function verifyToken(token: string): SessionClaims | null {
+  try {
+    const claims = verifyJwt<Omit<SessionClaims, "iat" | "exp">>(token, getSecret());
+    if (!claims || typeof claims.sub !== "string" || typeof claims.email !== "string") {
+      return null;
+    }
+    return claims;
+  } catch {
+    return null;
+  }
 }
 
-export function passwordMatches(candidate: string): boolean {
-    const expected = process.env.DASHBOARD_PASSWORD;
-    if (!expected) {
-        return false;
-    }
-    const left = createHmac("sha256", secret()).update(candidate).digest();
-    const right = createHmac("sha256", secret()).update(expected).digest();
-    return timingSafeEqual(left, right);
-}
-
-function createSessionValue(): string {
-    const payload = String(Math.floor(Date.now() / 1000) + MAX_AGE_SECONDS);
-    return `${payload}.${sign(payload)}`;
-}
-
-function isValid(value: string | undefined): boolean {
-    if (!value) {
-        return false;
-    }
-    const [payload, signature] = value.split(".");
-    if (!payload || !signature) {
-        return false;
-    }
-    const given = Buffer.from(signature);
-    const expected = Buffer.from(sign(payload));
-    if (given.length !== expected.length || !timingSafeEqual(given, expected)) {
-        return false;
-    }
-    return Number(payload) > Math.floor(Date.now() / 1000);
+export async function getSession(): Promise<SessionClaims | null> {
+  const jar = await cookies();
+  const token = jar.get(COOKIE_NAME)?.value;
+  if (!token) return null;
+  return verifyToken(token);
 }
 
 export async function isAuthenticated(): Promise<boolean> {
-    const store = await cookies();
-    return isValid(store.get(COOKIE_NAME)?.value);
+  return (await getSession()) !== null;
 }
 
-export async function setSession(): Promise<void> {
-    const store = await cookies();
-    store.set(COOKIE_NAME, createSessionValue(), {
-        httpOnly: true,
-        sameSite: "strict",
-        secure: process.env.NODE_ENV === "production",
-        path: "/",
-        maxAge: MAX_AGE_SECONDS,
-    });
+export async function setSession(claims?: {
+  sub?: string;
+  email?: string;
+  name?: string;
+  role?: "user" | "admin";
+  keyId?: number;
+}): Promise<void> {
+  const payload = {
+    sub: claims?.sub ?? "admin",
+    email: claims?.email ?? "admin@cloudscale.local",
+    name: claims?.name ?? "Cluster Admin",
+    role: claims?.role ?? "admin",
+    ...(claims?.keyId !== undefined ? { keyId: claims.keyId } : {}),
+  };
+  const token = signJwt(payload, getSecret(), MAX_AGE_SECONDS);
+  const jar = await cookies();
+  jar.set(COOKIE_NAME, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: MAX_AGE_SECONDS,
+    secure: process.env.NODE_ENV === "production",
+  });
 }
 
 export async function clearSession(): Promise<void> {
-    const store = await cookies();
-    store.delete(COOKIE_NAME);
+  const jar = await cookies();
+  jar.delete(COOKIE_NAME);
+}
+
+export function passwordMatches(candidate: string): boolean {
+  const expected = process.env.DASHBOARD_PASSWORD;
+  if (!expected) return false;
+  const a = Buffer.from(candidate);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
 }
