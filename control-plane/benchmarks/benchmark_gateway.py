@@ -47,14 +47,16 @@ def run_benchmark(label: str, count: int, fn) -> dict:
     }
 
 
-def start_mock_worker(client, worker_token: str, model: str) -> threading.Thread:
+def start_mock_worker(client, worker_token: str, model: str):
     stop_event = threading.Event()
+    ws_holder = []
 
     def worker_loop():
         with client.websocket_connect(
             "/workers/connect",
             headers={"Authorization": f"Bearer {worker_token}"},
         ) as ws:
+            ws_holder.append(ws)
             ws.send_json(
                 {
                     "type": "hello",
@@ -117,8 +119,17 @@ def start_mock_worker(client, worker_token: str, model: str) -> threading.Thread
     t = threading.Thread(target=worker_loop, daemon=True)
     t.start()
     time.sleep(0.15)
-    t._stop_event = stop_event
-    return t
+
+    def stop():
+        stop_event.set()
+        if ws_holder:
+            try:
+                ws_holder[0].close()
+            except Exception:
+                pass
+        t.join(timeout=2.0)
+
+    return stop
 
 
 def print_table(rows: list[dict]) -> None:
@@ -165,7 +176,7 @@ def main() -> int:
             api_key = key_res.json()["key"]
             auth_headers = {"Authorization": f"Bearer {api_key}"}
 
-            worker_thread = start_mock_worker(client, "bench-worker-token", args.model)
+            stop_worker = start_mock_worker(client, "bench-worker-token", args.model)
             try:
                 rows = [
                     run_benchmark(
@@ -208,7 +219,7 @@ def main() -> int:
                     ),
                 ]
             finally:
-                worker_thread._stop_event.set()
+                stop_worker()
 
             print_table(rows)
             if any(r["errors"] > 0 for r in rows):
