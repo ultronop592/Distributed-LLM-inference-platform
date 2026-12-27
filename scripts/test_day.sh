@@ -77,6 +77,15 @@ t_revoke() {
   test "$(post "$rkey" "$(body hi 5 false)" -o /dev/null -w '%{http_code}')" = 401
 }
 
+t_dc_series() {
+  python3 -c "
+vals = [float(l.split()[1]) for l in open('/tmp/dc_series') if l.strip()]
+seconds = sum(1 for v in vals if v >= 1.0) * 0.25
+print('peak', max(vals), 'seconds_running', seconds, 'last', vals[-1])
+assert max(vals) >= 1.0 and vals[-1] == 0.0 and seconds <= 7.5
+"
+}
+
 preflight() {
   check "gateway unit tests" t_pytest
   check "docker reachable" t_docker
@@ -138,28 +147,40 @@ backpressure() {
 }
 
 disconnect() {
-  local before during after
+  local cancelled_before cancelled_after long
   if [ "$(wait_workers 1 180)" = "timeout" ]; then
     echo "NOT RUN: no worker connected"
     FAIL=$((FAIL + 1))
     return 1
   fi
-  echo "workers before: $(admin "$GW/api/workers" | python3 -c "import sys,json; print([(w['name'], w['inflight'], w['max_concurrency']) for w in json.load(sys.stdin)['workers']])")"
   read -r KEY_ID KEY < <(mkkey testday-dc)
   test -n "$KEY" || return 1
-  before=$(running)
-  ( TIMEOUT=4 post "$KEY" "$(body 'Write a very long story about a dragon.' 1500 true)" -N -o /tmp/dc_body -w '%{http_code}' > /tmp/dc_status ) &
-  sleep 2
-  during=$(running)
+  long=$(printf '{"model":"%s","messages":[{"role":"user","content":"Write a very long story about a dragon."}],"max_tokens":1500,"ignore_eos":true,"stream":true}' "$MODEL")
+  post "$KEY" "$(body hi 5 false)" -o /dev/null
+  cancelled_before=$($DC logs agent 2>&1 | grep -c request_cancelled)
+  rm -f /tmp/dc_series /tmp/dc_body /tmp/dc_status
+  $DC exec -T vllm python3 -c "
+import time, urllib.request
+start = time.monotonic()
+while time.monotonic() - start < 16:
+    text = urllib.request.urlopen('http://127.0.0.1:8000/metrics').read().decode()
+    value = sum(float(l.split()[-1]) for l in text.splitlines() if l.startswith('vllm:num_requests_running'))
+    print(round(time.monotonic() - start, 2), value, flush=True)
+    time.sleep(0.25)
+" > /tmp/dc_series &
+  sleep 1
+  ( TIMEOUT=6 post "$KEY" "$long" -N -o /tmp/dc_body -w '%{http_code}' > /tmp/dc_status ) &
   wait
-  sleep 3
-  after=$(running)
-  echo "request status: $(cat /tmp/dc_status) body: $(head -c 120 /tmp/dc_body)"
-  echo "workers after: $(admin "$GW/api/workers" | python3 -c "import sys,json; print([(w['name'], w['inflight'], w['max_concurrency']) for w in json.load(sys.stdin)['workers']])")"
-  echo "vllm running requests: before=$before during=$during after=$after"
-  check "GPU stops after client disconnect" test "$before" = "0.0" -a "$during" = "1.0" -a "$after" = "0.0"
+  sleep 1
+  cancelled_after=$($DC logs agent 2>&1 | grep -c request_cancelled)
+  echo "request status: $(cat /tmp/dc_status) done_markers: $(grep -c 'data: \[DONE\]' /tmp/dc_body)"
+  echo "agent request_cancelled lines: before=$cancelled_before after=$cancelled_after"
+  echo "series (seconds=running):"
+  awk '{printf "%s=%s ", $1, $2} END {print ""}' /tmp/dc_series
+  check "GPU generation stops after client disconnect" t_dc_series
+  check "agent received the cancel" test "$cancelled_after" -gt "$cancelled_before"
+  check "stream was cut, not finished" test "$(grep -c 'data: \[DONE\]' /tmp/dc_body)" = 0
 }
-
 chaos() {
   local r
   read -r KEY_ID KEY < <(mkkey testday-chaos)
@@ -207,6 +228,15 @@ reset_stack() {
   echo "stack back to default settings"
 }
 
+latency() {
+  read -r KEY_ID KEY < <(mkkey testday-lat)
+  test -n "$KEY" || return 1
+  for i in 1 2 3; do
+    curl -s -o /dev/null -m 30 -w "request $i: total=%{time_total}s\n" "$GW/v1/chat/completions" -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -d "$(body hi 1 false)"
+  done
+  curl -s -o /dev/null -m 30 -w "admin keys list: total=%{time_total}s\n" -H "Authorization: Bearer $ADMIN_TOKEN" "$GW/api/keys"
+}
+
 summary() {
   echo "SUMMARY: pass=$PASS fail=$FAIL"
   [ "$FAIL" -eq 0 ]
@@ -223,6 +253,7 @@ case "${1:-help}" in
   bench) bench ;;
   metrics) metrics_check ;;
   reset) reset_stack ;;
+  latency) latency ;;
   *) echo "usage: test_day.sh preflight|up|stack|functional|backpressure|disconnect|chaos|bench|metrics|reset"; exit 1 ;;
 esac
 summary
