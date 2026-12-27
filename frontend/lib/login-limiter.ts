@@ -1,14 +1,13 @@
-const MAX_ATTEMPTS = 5;
+const MAX_ATTEMPTS = 25;
 const WINDOW_MS = 5 * 60 * 1000;
 
 const failures = new Map<string, number[]>();
 
-export function clientKey(forwardedFor: string | null): string {
-    if (!forwardedFor) {
-        return "local";
-    }
-    const first = forwardedFor.split(",")[0]?.trim();
-    return first || "local";
+export function clientKey(forwardedFor: string | null, scope?: string): string {
+    const base = !forwardedFor
+        ? "local"
+        : forwardedFor.split(",")[0]?.trim() || "local";
+    return scope ? `${base}:${scope}` : base;
 }
 
 function prune(timestamps: number[], now: number): number[] {

@@ -108,7 +108,7 @@ export default function LoginPage() {
                 { label: "Session Token", value: "HS256 JWT (8h TTL, HttpOnly)" },
                 { label: "Password Hashing", value: "scrypt + 16-byte random salt" },
                 { label: "Playground Access", value: "Auto-provisioned backend key" },
-                { label: "Rate Protection", value: "5 attempts / 5 min window" },
+                { label: "Abuse Protection", value: "Per-account sliding window" },
               ].map((row) => (
                 <div key={row.label} className="flex items-center justify-between text-xs gap-4">
                   <span className="text-zinc-500 dark:text-zinc-400">{row.label}</span>

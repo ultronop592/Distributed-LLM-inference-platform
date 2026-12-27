@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 
-import { checkLimit, clientKey, recordFailure, resetLimit } from "@/lib/login-limiter";
+import { checkLimit, clientKey, resetLimit } from "@/lib/login-limiter";
 import { setSession } from "@/lib/session";
 import { createUser, findUserByEmail, normalizeEmail, provisionBackendKey } from "@/lib/users";
 
 export async function POST(request: Request) {
-  const key = clientKey(request.headers.get("x-forwarded-for"));
+  const key = clientKey(request.headers.get("x-forwarded-for"), "register");
   const retryAfter = checkLimit(key);
   if (retryAfter !== null) {
     return NextResponse.json(
@@ -21,15 +21,12 @@ export async function POST(request: Request) {
   const email = normalizeEmail(rawEmail);
 
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    recordFailure(key);
     return NextResponse.json({ error: "Enter a valid email address" }, { status: 400 });
   }
   if (password.length < 8) {
-    recordFailure(key);
     return NextResponse.json({ error: "Password must be at least 8 characters" }, { status: 400 });
   }
   if (findUserByEmail(email)) {
-    recordFailure(key);
     return NextResponse.json({ error: "An account with this email already exists" }, { status: 409 });
   }
 

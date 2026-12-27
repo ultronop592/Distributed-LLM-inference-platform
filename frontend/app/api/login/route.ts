@@ -10,7 +10,13 @@ import {
 } from "@/lib/users";
 
 export async function POST(request: Request) {
-  const key = clientKey(request.headers.get("x-forwarded-for"));
+  const body = await request.json().catch(() => null);
+  const mode = typeof body?.mode === "string" ? body.mode : "auto";
+  const email = typeof body?.email === "string" ? normalizeEmail(body.email) : "";
+  const password = typeof body?.password === "string" ? body.password : "";
+
+  const scope = mode === "admin" || !email ? "login-admin" : `login-${email}`;
+  const key = clientKey(request.headers.get("x-forwarded-for"), scope);
   const retryAfter = checkLimit(key);
   if (retryAfter !== null) {
     return NextResponse.json(
@@ -19,13 +25,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const body = await request.json().catch(() => null);
-  const mode = typeof body?.mode === "string" ? body.mode : "auto";
-  const email = typeof body?.email === "string" ? normalizeEmail(body.email) : "";
-  const password = typeof body?.password === "string" ? body.password : "";
-
   if (!password) {
-    recordFailure(key);
     return NextResponse.json({ error: "Password is required" }, { status: 400 });
   }
 
