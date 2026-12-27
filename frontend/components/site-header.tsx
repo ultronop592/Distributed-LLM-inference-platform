@@ -16,10 +16,12 @@ const NAV_ITEMS: { key: NavPage; href: string; label: string }[] = [
 export default function SiteHeader({
   active,
   authed,
+  userLabel,
   rightSlot,
 }: {
   active: NavPage;
   authed: boolean;
+  userLabel?: string;
   rightSlot?: React.ReactNode;
 }) {
   return (
@@ -44,6 +46,7 @@ export default function SiteHeader({
                 <Link
                   key={item.key}
                   href={item.href}
+                  aria-current={isCurrent ? "page" : undefined}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                     isCurrent
                       ? "bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950"
@@ -59,6 +62,12 @@ export default function SiteHeader({
 
         <div className="flex items-center gap-2 sm:gap-2.5">
           {rightSlot}
+          {authed && userLabel && (
+            <span className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#111113] text-[11px] font-mono text-zinc-700 dark:text-zinc-300">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+              {userLabel}
+            </span>
+          )}
           <ThemeToggle />
           {authed ? (
             <SignOut />
@@ -72,6 +81,29 @@ export default function SiteHeader({
           )}
         </div>
       </div>
+
+      <nav
+        className="md:hidden border-t border-zinc-200 dark:border-zinc-800 px-4 py-2 flex items-center gap-1 overflow-x-auto"
+        aria-label="Mobile navigation"
+      >
+        {NAV_ITEMS.map((item) => {
+          const isCurrent = active === item.key;
+          return (
+            <Link
+              key={item.key}
+              href={item.href}
+              aria-current={isCurrent ? "page" : undefined}
+              className={`px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
+                isCurrent
+                  ? "bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950"
+                  : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white"
+              }`}
+            >
+              {item.label}
+            </Link>
+          );
+        })}
+      </nav>
     </header>
   );
 }
