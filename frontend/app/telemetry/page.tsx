@@ -3,12 +3,13 @@ import { redirect } from "next/navigation";
 import AutoRefresh from "@/components/auto-refresh";
 import SiteHeader from "@/components/site-header";
 import { loadTelemetry } from "@/lib/gateway";
-import { isAuthenticated } from "@/lib/session";
+import { getSession } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
 export default async function TelemetryPage() {
-  if (!(await isAuthenticated())) {
+  const session = await getSession();
+  if (!session) {
     redirect("/login");
   }
 
@@ -19,6 +20,7 @@ export default async function TelemetryPage() {
       <SiteHeader
         active="telemetry"
         authed={true}
+        userLabel={session.name}
         rightSlot={
           <div className="hidden lg:block">
             <AutoRefresh seconds={5} />

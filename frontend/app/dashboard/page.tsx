@@ -6,7 +6,7 @@ import KeyManager, { type KeyRow } from "@/components/key-manager";
 import MetricsOverview from "@/components/metrics-overview";
 import SiteHeader from "@/components/site-header";
 import { loadDashboard } from "@/lib/gateway";
-import { isAuthenticated } from "@/lib/session";
+import { getSession } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +20,8 @@ function percent(value: number): number {
 }
 
 export default async function DashboardPage() {
-  if (!(await isAuthenticated())) {
+  const session = await getSession();
+  if (!session) {
     redirect("/login");
   }
 
@@ -47,6 +48,7 @@ export default async function DashboardPage() {
       <SiteHeader
         active="dashboard"
         authed={true}
+        userLabel={session.name}
         rightSlot={
           <>
             <div
